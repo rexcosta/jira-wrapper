@@ -64,10 +64,17 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
         if !labels.isEmpty { arguments += ["--label", labels.joined(separator: ",")] }
         if let parent { arguments += ["--parent", try Self.checked(parent)] }
 
-        let made: CreatedAnswer = try await withTrackerErrors {
-            try await cli.explainingVagueFailures(retry: false) { try await cli.json(arguments) }
+        let output = try await withTrackerErrors {
+            try await cli.explainingVagueFailures(retry: false) { try await cli.run(arguments + ["--json"]) }
         }
-        guard let key = Tracker.WorkItemKey(made.key) else { throw .failed("Jira sent an answer this app cannot read") }
+        // acli said that the create worked: an answer that can't be read may hide a new work item.
+        guard let made = try? JiraCLI.decoder.decode(CreatedAnswer.self, from: JiraCLI.jsonPart(of: output)),
+            let key = Tracker.WorkItemKey(made.key)
+        else {
+            throw .failed(
+                "A work item was probably created in \(project), but Jira's answer could not be read: look for it before you create it again"
+            )
+        }
 
         // From here on the work item exists: every error names it, a cancel too, so that an app doesn't make another.
         if assignee == .nobody {

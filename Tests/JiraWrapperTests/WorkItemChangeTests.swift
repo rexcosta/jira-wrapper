@@ -65,6 +65,51 @@ import Testing
         }
     }
 
+    @Test func aCreateWhoseAnswerCannotBeReadSaysAWorkItemMayExist() async {
+        let acli = StubACLI()
+        acli.answers = [.output(#"{"id":"10007","self":"https://api.atlassian.com/ex/jira/0f1e2d3c/rest/api/3/issue/10007"}"#)]
+        let warning = "A work item was probably created in TEAM, but Jira's answer could not be read: look for it before you create it again"
+        await #expect(throws: Tracker.Error.failed(warning)) {
+            try await acli.jira.workItems.create(in: "TEAM", type: "Bug", summary: "Crash")
+        }
+        #expect(acli.commands.count == 1)
+    }
+
+    @Test func aRefusedCreateReadsNothingBack() async {
+        let acli = StubACLI()
+        acli.answer = {
+            .output(#"{"results":[{"status":"FAILURE","message":"Field 'reporter' is required."}],"totalCount":1,"successCount":0}"#)
+        }
+        await #expect(throws: Tracker.Error.failed("Field 'reporter' is required.")) {
+            try await acli.jira.workItems.create(in: "TEAM", type: "Bug", summary: "Crash")
+        }
+        #expect(acli.commands.count == 1)
+    }
+
+    @Test func aCreateIsNeverTriedAgain() async {
+        let acli = StubACLI()
+        acli.answer = { .error("command execution failed") }
+        await #expect(throws: Tracker.Error.failed("command execution failed")) {
+            try await acli.jira.workItems.create(in: "TEAM", type: "Bug", summary: "Crash")
+        }
+        #expect(acli.commands.count == 1)
+    }
+
+    @Test func anAssigneeThatCouldNotBeRemovedNamesTheNewWorkItem() async {
+        let acli = StubACLI()
+        let refused = CommandResult.output(
+            #"{"results":[{"id":"TEAM-7","status":"FAILURE","message":"You do not have permission to assign work items."}],"totalCount":1,"successCount":0}"#
+        )
+        acli.answers = [created, refused]
+        let words = "TEAM-7 was created, but its assignee could not be removed: You do not have permission to assign work items."
+        await #expect(throws: Tracker.Error.failed(words)) {
+            try await acli.jira.workItems.create(
+                in: "TEAM", type: "Bug", summary: "Crash", description: nil, assignee: .nobody, labels: [], parent: nil
+            )
+        }
+        #expect(acli.commands.count == 2)
+    }
+
     // MARK: Updating
 
     @Test func updateChangesOnlyWhatIsGiven() async throws {
