@@ -69,6 +69,9 @@ enum ADF {
             return list(node, startingAt: node.attrs?.order ?? 1)
         case "table":
             return table(node)
+        case "blockCard", "embedCard":
+            // A link on a line of its own: its address, like a link inside a line.
+            return node.attrs?.url
         default:
             // A node this reader doesn't know: the text inside it is kept, read as a line or as blocks.
             let content = node.content ?? []

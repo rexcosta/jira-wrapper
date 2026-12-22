@@ -75,6 +75,27 @@ import Testing
         #expect(try read(json) == "Before\n\nInside\n\nAfter")
     }
 
+    @Test func cardsShowTheirAddress() throws {
+        let json = #"""
+            {"type":"doc","version":1,"content":[
+              {"type":"blockCard","attrs":{"url":"https://example.com/a"}},
+              {"type":"embedCard","attrs":{"url":"https://example.com/b","layout":"center"}},
+              \#(paragraph("After"))]}
+            """#
+        #expect(try read(json) == "https://example.com/a\n\nhttps://example.com/b\n\nAfter")
+    }
+
+    @Test func quotesPanelsAndExpandsKeepTheirText() throws {
+        let json = #"""
+            {"type":"doc","version":1,"content":[
+              {"type":"blockquote","content":[\#(paragraph("Quoted"))]},
+              {"type":"panel","attrs":{"panelType":"info"},"content":[\#(paragraph("Note"))]},
+              {"type":"expand","attrs":{"title":"More"},"content":[\#(paragraph("Hidden"))]},
+              {"type":"codeBlock","content":[{"type":"text","text":"let a = 1\nlet b = 2"}]}]}
+            """#
+        #expect(try read(json) == "Quoted\n\nNote\n\nHidden\n\nlet a = 1\nlet b = 2")
+    }
+
     @Test func headingsAndCodeAreBlocksOfText() throws {
         let json = #"""
             {"type":"doc","version":1,"content":[
