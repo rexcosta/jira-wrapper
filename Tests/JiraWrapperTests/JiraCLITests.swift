@@ -136,3 +136,77 @@ import Testing
         #expect(try #require(Jira(settings: settings).cli.runner as? ProcessRunner).usesTerminal == usesTerminal)
     }
 }
+
+private struct Dated: Decodable, Equatable { var created: Date }
+
+@Suite struct JSONTests {
+    /// What `json` makes of `text`, when acli prints it.
+    private func decode(_ text: String) async throws -> Dated {
+        let acli = StubACLI()
+        acli.answer = { .output(text) }
+        return try await acli.cli.json(["jira", "workitem", "view", "TEAM-1"])
+    }
+
+    private let december = #"{"created": "2026-12-01T09:30:00.000+0100"}"#
+
+    @Test func jsonAddsTheFlagAndDecodes() async throws {
+        let acli = StubACLI()
+        acli.answer = { .output(#"{"created": "2026-12-01T09:30:00.000+0100"}"#) }
+        let dated: Dated = try await acli.cli.json(["jira", "workitem", "view", "TEAM-1"])
+        #expect(dated.created == Date(timeIntervalSince1970: 1_796_113_800))
+        #expect(acli.calls == [.jira("workitem", "view", "TEAM-1", "--json")])
+    }
+
+    @Test(arguments: [
+        ("2024-11-15T12:18:27.546-0400", 1_731_687_507.546), ("2026-12-01T09:30:00.000+0100", 1_796_113_800),
+        ("2026-07-18T19:10:00.000Z", 1_784_401_800), ("2026-07-18T19:10:00Z", 1_784_401_800),
+        ("2026-12-01T09:30:00+0100", 1_796_113_800),
+    ] as [(String, TimeInterval)])
+    func eachFormOfJirasDatesIsRead(text: String, seconds: TimeInterval) async throws {
+        let dated = try await decode(#"{"created": "\#(text)"}"#)
+        #expect(abs(dated.created.timeIntervalSince1970 - seconds) < 0.001)
+    }
+
+    @Test func aDateInAnotherFormCannotBeRead() async {
+        await #expect(throws: DecodingError.self) { try await decode(#"{"created": "12/01/2026"}"#) }
+    }
+
+    @Test func aNoticeBeforeTheJSONIsSkipped() async throws {
+        let dated = try await decode("Tip: Teamwork Graph CLI (twg) is now the recommended Atlassian CLI.\n" + december + "\n")
+        #expect(dated.created == Date(timeIntervalSince1970: 1_796_113_800))
+    }
+
+    @Test func anAnswerThatCannotBeReadThrowsTheDecodingError() async {
+        await #expect(throws: DecodingError.self) { try await decode("{}") }
+    }
+
+    @Test func aSecondDocumentIsNeverLeftOut() async {
+        await #expect(throws: DecodingError.self) { try await decode(december + "\n" + december + "\n") }
+    }
+}
+
+@Suite struct LogInTests {
+    @Test func aLoginWithASiteGoesThroughTheBrowser() async throws {
+        let acli = StubACLI()
+        try await acli.cli.logIn(site: "mysite.atlassian.net")
+        #expect(acli.calls == [.jira("auth", "login", "--web", "--site", "mysite.atlassian.net", timeout: 600)])
+    }
+
+    @Test func withoutASiteOrATerminalNothingRuns() async {
+        let acli = StubACLI()
+        await #expect(throws: JiraError.needsTerminal) { try await acli.cli.logIn(site: nil) }
+        #expect(acli.calls.isEmpty)
+    }
+
+    @Test func withTheTerminalACLIAsksForTheSite() async throws {
+        let acli = StubACLI()
+        try await JiraCLI(runner: acli, locate: { "/bin/acli" }, settings: Jira.Settings(usesTerminal: true)).logIn(site: nil)
+        #expect(acli.calls == [.jira("auth", "login", "--web", timeout: 600)])
+    }
+
+    @Test func aRefusedLoginGivesACLIsReason() async {
+        let acli = StubACLI()
+        acli.answer = { .error("authentication timed out") }
+        await #expect(throws: JiraError.failed("authentication timed out")) { try await acli.cli.logIn(site: "mysite.atlassian.net") }
+    }
+}

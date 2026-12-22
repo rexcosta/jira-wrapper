@@ -200,3 +200,39 @@ private struct ChangeResults: Decodable {
     var results: [Result]?
     var successCount: Int?
 }
+
+// MARK: JSON and the login
+
+extension JiraCLI {
+    /// Runs `acli` with `--json` added, and decodes what it printed, with Jira's dates. The arguments are acli's own, as
+    /// for `run`. A notice before the JSON is skipped. Throws the `DecodingError` that says what couldn't be read.
+    public func json<T: Decodable>(_ arguments: [String], timeout: TimeInterval? = nil) async throws -> T {
+        let output = try await run(arguments + ["--json"], timeout: timeout)
+        return try Self.decoder.decode(T.self, from: Self.jsonPart(of: output))
+    }
+
+    /// Logs `acli` in through the browser, and returns once the person is done. `site`: the one to finish with,
+    /// "mysite.atlassian.net". Without a site, acli asks which in the terminal: with `usesTerminal` off, that throws
+    /// `needsTerminal`, and nothing runs. acli keeps the token.
+    public func logIn(site: String?) async throws {
+        guard site != nil || settings.usesTerminal else { throw JiraError.needsTerminal }
+        let arguments = ["jira", "auth", "login", "--web"] + (site.map { ["--site", $0] } ?? [])
+        _ = try await run(arguments, timeout: settings.loginTimeout)
+    }
+
+    /// Decodes acli's JSON, with Jira's dates: "2024-11-15T12:18:27.546-0400", with "+0200" or "Z", and with or without
+    /// the milliseconds.
+    static var decoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        let jiraDate = Date.ISO8601FormatStyle(timeZoneSeparator: .omitted, includingFractionalSeconds: true)
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let text = try container.decode(String.self)
+            guard let date = try? jiraDate.parse(text) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "\"\(text)\" is not a date in Jira's form")
+            }
+            return date
+        }
+        return decoder
+    }
+}
