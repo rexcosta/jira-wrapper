@@ -1,0 +1,15 @@
+# SwiftPM and Xcode
+.DS_Store
+/.build
+/Packages
+xcuserdata/
+DerivedData/
+.swiftpm/configuration/registries.json
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.netrc
+
+# Local files of Claude Code and its plugins
+/.claude/settings.local.json
+/.claude/worktrees/
+/.superpowers/
+/docs/superpowers/
