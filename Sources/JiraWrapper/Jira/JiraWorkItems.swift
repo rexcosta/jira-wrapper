@@ -126,10 +126,15 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
         try await change(["jira", "workitem", "transition", "--key", text, "--status", status, "--yes", "--json"])
     }
 
-    /// Runs a change. A change is never tried again: when acli's words are vague, `auth status` only says why.
+    /// Runs a change. It counts as done only when acli says that it worked: a refused change can exit with 0, and an
+    /// answer that can't be read says nothing. A change is never tried again: when acli's words are vague,
+    /// `auth status` only says why.
     private func change(_ arguments: [String]) async throws(Tracker.Error) {
         try await withTrackerErrors {
-            try await cli.explainingVagueFailures(retry: false) { try await cli.run(arguments) }
+            let output = try await cli.explainingVagueFailures(retry: false) { try await cli.run(arguments) }
+            guard JiraCLI.confirmsChange(output) else {
+                throw JiraError.failed("Jira's answer could not be read, so the change may not have been made")
+            }
         }
     }
 

@@ -185,6 +185,31 @@ import Testing
         await #expect(throws: Tracker.Error.loggedOut) { try await acli.jira.workItems.transition("TEAM-7", to: "Done") }
     }
 
+    @Test(arguments: [
+        "",
+        #"{"results":[{"id":"TEAM-7","status":"ERROR","message":"Something went wrong"}]}"#,
+        #"{"results":[{"id":"TEAM-7","status":"FAILURE","message":"No allowed transitions found for given status"}],"totalCount":1,"successCount":0}"#
+            + "\nYou're using an outdated version 1.3.43-stable. Update to the latest version 1.3.50-stable.\n",
+    ])
+    func aChangeWithoutAWordOfSuccessIsNotReportedAsDone(output: String) async {
+        let acli = StubACLI()
+        acli.answer = { .output(output) }
+        await #expect(throws: Tracker.Error.failed("Jira's answer could not be read, so the change may not have been made")) {
+            try await acli.jira.workItems.transition("TEAM-7", to: "Done")
+        }
+    }
+
+    @Test func aRefusedUpdateReadsNothingBack() async {
+        let acli = StubACLI()
+        acli.answer = {
+            .output(#"{"results":[{"id":"TEAM-7","status":"FAILURE","message":"Field 'summary' cannot be set."}],"totalCount":1,"successCount":0}"#)
+        }
+        await #expect(throws: Tracker.Error.failed("Field 'summary' cannot be set.")) {
+            try await acli.jira.workItems.update("TEAM-7", summary: "S", description: nil, type: nil, labels: nil)
+        }
+        #expect(acli.commands == [.jira("workitem", "edit", "--key", "TEAM-7", "--summary", "S", "--yes", "--json")])
+    }
+
     // MARK: What people type
 
     @Test(arguments: ["a b", "a,b", #"say "hi""#, ""])
