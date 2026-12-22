@@ -57,3 +57,67 @@ extension Tracker {
         }
     }
 }
+
+extension Tracker {
+    /// The work items of the tracker's projects. Descriptions are plain text, both ways.
+    public protocol WorkItemsClient: Sendable {
+        /// The work items `query` finds, in the order it asks for. On Jira the query is JQL, such as
+        /// "project = TEAM AND statusCategory != Done ORDER BY updated DESC". Jira refuses a query without any
+        /// restriction, such as "order by created" alone. A `limit` of `Int.max` reads every one. The work items have
+        /// no `details`: `get` reads them.
+        func search(matching query: String, limit: Int) async throws(Error) -> [WorkItem]
+
+        /// The work items a saved filter finds, in its order.
+        func search(filter: Filter.ID, limit: Int) async throws(Error) -> [WorkItem]
+
+        /// How many work items `query` finds, without reading them.
+        func count(matching query: String) async throws(Error) -> Int
+
+        /// The work items assigned to the account that is logged in and not done, the most recently updated first.
+        func assignedToMe(limit: Int) async throws(Error) -> [WorkItem]
+
+        /// The work item, with its `details`.
+        func get(_ key: WorkItemKey) async throws(Error) -> WorkItem
+
+        /// `type`: one the project has (see `ProjectsClient.workItemTypes`). `parent`: an epic, or the work item that
+        /// a subtask goes under.
+        func create(
+            in project: String, type: String, summary: String, description: String?, assignee: Assignee?,
+            labels: [String], parent: WorkItemKey?
+        ) async throws(Error) -> WorkItem
+
+        /// nil leaves a value as it is; an empty `description` clears it. `labels` replaces every label.
+        func update(
+            _ key: WorkItemKey, summary: String?, description: String?, type: String?, labels: [String]?
+        ) async throws(Error) -> WorkItem
+
+        func assign(_ key: WorkItemKey, to assignee: Assignee) async throws(Error)
+
+        /// Moves the work item to the status named `status`. Throws `failed`, with the tracker's reason, when the
+        /// workflow has no way there from where the work item is.
+        func transition(_ key: WorkItemKey, to status: String) async throws(Error)
+    }
+}
+
+// The defaults: 30 work items, and a work item with a summary only. A requirement can't have default arguments.
+extension Tracker.WorkItemsClient {
+    /// The first 30 work items `query` finds.
+    public func search(matching query: String) async throws(Tracker.Error) -> [Tracker.WorkItem] {
+        try await search(matching: query, limit: 30)
+    }
+
+    /// The first 30 work items a saved filter finds.
+    public func search(filter: Tracker.Filter.ID) async throws(Tracker.Error) -> [Tracker.WorkItem] {
+        try await search(filter: filter, limit: 30)
+    }
+
+    /// The 30 most recently updated work items assigned to the account and not done.
+    public func assignedToMe() async throws(Tracker.Error) -> [Tracker.WorkItem] {
+        try await assignedToMe(limit: 30)
+    }
+
+    /// No description, no assignee, no labels and no parent.
+    public func create(in project: String, type: String, summary: String) async throws(Tracker.Error) -> Tracker.WorkItem {
+        try await create(in: project, type: type, summary: summary, description: nil, assignee: nil, labels: [], parent: nil)
+    }
+}

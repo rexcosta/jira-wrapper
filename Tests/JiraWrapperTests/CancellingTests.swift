@@ -5,7 +5,9 @@ import Testing
 /// The design: each client has a test that a cancelled task makes a call throw `cancelled`. The calls that catch an
 /// error themselves (isAuthenticated, currentLogin, logOut) are where a cancellation could get lost.
 @Suite struct CancellingTests {
-    @Test(arguments: ["account.isAuthenticated", "account.currentLogin", "account.logOut"])
+    @Test(arguments: [
+        "account.isAuthenticated", "account.currentLogin", "account.logOut", "workItems.search", "workItems.get", "workItems.count",
+    ])
     func aCancelledTaskThrowsCancelled(call: String) async {
         let acli = StubACLI()
         acli.status = { throw CancellationError() }
@@ -16,6 +18,9 @@ import Testing
             case "account.isAuthenticated": _ = try await jira.account.isAuthenticated()
             case "account.currentLogin": _ = try await jira.account.currentLogin()
             case "account.logOut": try await jira.account.logOut()
+            case "workItems.search": _ = try await jira.workItems.search(matching: "project = TEAM")
+            case "workItems.get": _ = try await jira.workItems.get("TEAM-7")
+            case "workItems.count": _ = try await jira.workItems.count(matching: "project = TEAM")
             default: Issue.record("no such call: \(call)")
             }
         }

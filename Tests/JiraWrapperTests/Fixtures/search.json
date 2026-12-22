@@ -1,0 +1,157 @@
+[
+  {
+    "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+    "id": "10007",
+    "key": "TEAM-7",
+    "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10007",
+    "fields": {
+      "summary": "Crash when saving a draft",
+      "description": {
+        "type": "doc",
+        "version": 1,
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Steps:"
+              }
+            ]
+          },
+          {
+            "type": "orderedList",
+            "attrs": {
+              "order": 1
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Open a draft"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Press "
+                      },
+                      {
+                        "type": "text",
+                        "text": "Save",
+                        "marks": [
+                          {
+                            "type": "strong"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "attrs": {
+              "localId": "80178f457bce"
+            },
+            "content": [
+              {
+                "type": "mention",
+                "attrs": {
+                  "id": "5b10ac8d82e05b22cc7d4ef5",
+                  "text": "@Ben Ortiz",
+                  "accessLevel": ""
+                }
+              },
+              {
+                "type": "text",
+                "text": " can you look?"
+              }
+            ]
+          }
+        ]
+      },
+      "issuetype": {
+        "id": "10058",
+        "name": "Bug",
+        "subtask": false,
+        "hierarchyLevel": 0
+      },
+      "status": {
+        "id": "3",
+        "name": "In Progress",
+        "statusCategory": {
+          "id": 4,
+          "key": "indeterminate",
+          "name": "In Progress",
+          "colorName": "yellow"
+        }
+      },
+      "priority": {
+        "id": "2",
+        "name": "High"
+      },
+      "assignee": {
+        "accountId": "5b10ac8d82e05b22cc7d4ef5",
+        "accountType": "atlassian",
+        "active": true,
+        "displayName": "Ben Ortiz",
+        "emailAddress": "ben@example.com",
+        "timeZone": "Europe/Lisbon"
+      },
+      "reporter": {
+        "accountId": "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60",
+        "accountType": "atlassian",
+        "active": true,
+        "displayName": "Ann Lee"
+      },
+      "labels": [
+        "crash",
+        "drafts"
+      ]
+    }
+  },
+  {
+    "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+    "id": "10009",
+    "key": "TEAM-9",
+    "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10009",
+    "fields": {
+      "summary": "Update the onboarding copy",
+      "description": null,
+      "issuetype": {
+        "id": "10016",
+        "name": "Task",
+        "subtask": false
+      },
+      "status": {
+        "id": "10043",
+        "name": "To Do",
+        "statusCategory": {
+          "id": 2,
+          "key": "new",
+          "name": "To Do"
+        }
+      },
+      "priority": null,
+      "assignee": null,
+      "reporter": null,
+      "labels": []
+    }
+  }
+]

@@ -2,6 +2,7 @@
 /// your code needs, and its tests can pass a fake.
 public struct Jira: Sendable {
     public let account: any Tracker.AccountClient
+    public let workItems: any Tracker.WorkItemsClient
     /// The generic layer, for anything the typed calls don't cover.
     public let cli: JiraCLI
 
@@ -14,5 +15,6 @@ public struct Jira: Sendable {
     public init(cli: JiraCLI) {
         self.cli = cli
         account = JiraAccount(cli: cli)
+        workItems = JiraWorkItems(cli: cli)
     }
 }
