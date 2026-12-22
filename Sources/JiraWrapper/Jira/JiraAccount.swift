@@ -21,7 +21,15 @@ struct JiraAccount: Tracker.AccountClient {
     }
 
     func logOut() async throws(Tracker.Error) {
-        guard try await currentLogin() != nil else { return }
+        do {
+            _ = try await withTrackerErrors { try await cli.login() }
+        } catch .loggedOut {
+            return
+        } catch .cancelled {
+            throw .cancelled
+        } catch {
+            // `auth status` couldn't say who is logged in, such as offline. Logging out doesn't need Jira's answer.
+        }
         try await withTrackerErrors { try await cli.run(["jira", "auth", "logout"]) }
     }
 

@@ -56,6 +56,13 @@ import Testing
         #expect(acli.commands.isEmpty)
     }
 
+    @Test func loggingOutWithoutAnAnswerFromJiraStillLogsOut() async throws {
+        let acli = StubACLI()
+        acli.status = { .offline }
+        try await acli.jira.account.logOut()
+        #expect(acli.commands == [.jira("auth", "logout")])
+    }
+
     @Test func switchingNamesTheSiteAndTheEmail() async throws {
         let acli = StubACLI()
         try await acli.jira.account.switchTo(Tracker.Login(site: "other.atlassian.net", email: "ann@example.com"))
