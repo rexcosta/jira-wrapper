@@ -4,6 +4,8 @@ A Swift package that runs the [Atlassian CLI](https://developer.atlassian.com/cl
 
 The typed calls have generic names, in the `Tracker` namespace: `Tracker.WorkItem`, `Tracker.WorkItemsClient`, `Tracker.Error`, and so on. Each area is a small protocol, so an app can fake the one it uses.
 
+**Status:** nothing here has run against a real `acli` yet. The commands, and the shapes of `acli`'s answers, come from its help text and from output that other projects captured. Version 1.0.0 comes after tests against a real Jira site.
+
 ## Requirements
 
 - macOS 14 or later
@@ -17,17 +19,18 @@ The typed calls have generic names, in the `Tracker` namespace: `Tracker.WorkIte
 
 `Jira()` gives one client per area: `account` and `workItems`.
 
-- **Account:** `isInstalled` looks for `acli` on the disk. `isAuthenticated` and `currentLogin` read `acli jira auth status`, which asks Jira. `currentLogin` is nil when no one is logged in. `logIn(site:)` logs in through the browser, and returns once the person accepts. `logOut` logs out the login in use, and does nothing when no one is logged in. `switchTo` makes another of `acli`'s logins the one in use. `acli` uses one login for the whole Mac, so a switch here switches the terminal's `acli` too.
+- **Account:** `isInstalled` looks for `acli` on the disk. `isAuthenticated` and `currentLogin` read `acli jira auth status`, which asks Jira. `currentLogin` is nil when no one is logged in. `logIn(site:)` logs in through the browser, and returns once the person accepts. `logOut` logs out the login in use, and does nothing when no one is logged in. It doesn't need an answer from Jira. `switchTo` makes another of `acli`'s logins the one in use. `acli` uses one login for the whole Mac, so a switch here switches the terminal's `acli` too.
 - **Work items:** `search(matching:)` takes a JQL query, and `search(filter:)` the ID of a saved filter. `assignedToMe` gives the work items assigned to you that aren't done, the most recently updated first. Lists give 30 items by default: pass `limit:` for more, and `Int.max` reads every one. `count(matching:)` counts without reading. `get`, `create`, `update`, `assign` and `transition` work on one work item.
 - **Details:** `acli`'s search can't read a work item's parent and dates, so `details` is nil in lists. `get`, `create` and `update` always fill it.
-- **Descriptions** are plain text, both ways. Paragraphs, line breaks, lists and mentions are kept as text. Other formatting is dropped when the package reads a description.
+- **Descriptions** are plain text, both ways. Paragraphs, line breaks, lists, mentions and links are kept as text. Other formatting is dropped when the package reads a description. Writing a description replaces the old one with plain text: an app that reads a description, edits it and writes it back loses its pictures, tables and formatting.
 - **Changes:** `update` changes only what you pass. An empty description clears it, and `labels` replace every label. `transition` takes the name of a status, as the workflow names it. A label can't be empty or have a space, a comma or a double quote: such a label is refused before anything runs.
 - **Keys:** a `Tracker.WorkItemKey` can be a literal, `"TEAM-123"`. A literal in another form stops the app. For text that people type, use `Tracker.WorkItemKey(text)`, which gives nil for text in another form. Keys ignore letter case, as on Jira.
 - **Searches:** Jira refuses a query without any restriction, such as `order by created` alone.
 - **Errors:** every typed call throws a `Tracker.Error`, as a typed throw, so `catch` gets a `Tracker.Error`. Its `message` has words an app can show, and `isSetupProblem` says whether `acli` is missing or not logged in.
   - When Jira refuses a change, such as a status the workflow can't reach, the call throws Jira's reason, even though `acli` exits with 0.
+  - A change counts as done only when `acli` says that it worked. When its answer can't be read, the call throws "Jira's answer could not be read, so the change may not have been made".
   - When `acli` only says "failed to fetch work item details", the package asks `acli jira auth status` why. You get `.loggedOut`, or "Jira can't be reached". A read that failed by chance is tried once more; a change never is.
-  - "TEAM-7 was created, but could not be read" means that the work item exists: don't create it again.
+  - "TEAM-7 was created, but could not be read" means that the work item exists: don't create it again. "A work item was probably created in TEAM, but Jira's answer could not be read" means: look for it before you create it again.
   - `acli`'s own words are English, but Jira's reasons come in the account's language. For an account in another language, a missing work item can be `.failed` with Jira's words instead of `.notFound`.
   - `failed` also carries the error underneath: the `JiraError`, or the `DecodingError` that names the field that couldn't be read.
 

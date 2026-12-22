@@ -86,7 +86,8 @@ extension Tracker {
             labels: [String], parent: WorkItemKey?
         ) async throws(Error) -> WorkItem
 
-        /// nil leaves a value as it is; an empty `description` clears it. `labels` replaces every label.
+        /// nil leaves a value as it is; an empty `description` clears it. A description is plain text: it replaces the
+        /// old one, whose pictures, tables and formatting are lost. `labels` replaces every label.
         func update(
             _ key: WorkItemKey, summary: String?, description: String?, type: String?, labels: [String]?
         ) async throws(Error) -> WorkItem

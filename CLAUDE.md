@@ -31,9 +31,9 @@ An acli-backed method:
 
 - wraps its body in `withTrackerErrors { }`, which turns `JiraError`, `DecodingError` and `CancellationError` into `Tracker.Error`. A method that catches errors itself (`isAuthenticated`, `currentLogin`, `logOut`) must let `.cancelled` through. The one exception: once the command of `create` or `update` worked, any later failure, a cancel too, is `failed("KEY was created, but …")` or `failed("KEY was changed, but …")`, so that an app doesn't make a second work item;
 - checks values before anything runs: keys again with `WorkItemKey(key.description)`, and project keys, labels and users. A key in another form throws `notFound`, because a key that starts with "-" would be an option;
-- passes `--json` wherever the command has it, because a refused change can exit with 0. `output(of:)` reads the results;
+- passes `--json` wherever the command has it, because a refused change can exit with 0. `output(of:)` reads the results, and a change counts as done only with acli's word of success (`JiraCLI.confirmsChange`): anything else is `failed("Jira's answer could not be read, so the change may not have been made")`. When the answer to `create` can't be read, the error says that a work item was probably created;
 - sends descriptions as ADF that the package made (`ADF.document(for:)`), never as text: acli reads text that looks like JSON as ADF;
-- builds URLs from the site that `auth status` gives, run at the same time as the command (`withSite`), and never from `self`;
+- builds URLs from the site that `auth status` gives, run at the same time as the command (`withSite`), and never from `self`. When only `auth status` failed, it is asked once more;
 - asks `auth status` why when acli's words are vague (`explainingVagueFailures`). A read runs once more; a change never does.
 
 To grow the API:
