@@ -136,6 +136,25 @@ import Testing
         #expect(acli.commands.count == 2)
     }
 
+    @Test func aSiteLookupThatFailsByChanceIsAskedOnceMore() async throws {
+        let acli = StubACLI()
+        let asked = Received<Int>()
+        acli.status = {
+            asked.add(1)
+            return asked.values.count == 1 ? .offline : .loggedIn
+        }
+        acli.answers = [.fixture("view")]
+        #expect(try await acli.jira.workItems.get("TEAM-7") == .team7)
+        #expect(asked.values.count == 2)
+    }
+
+    @Test func whenTheCommandAndTheSiteLookupBothFailTheCommandsErrorWins() async {
+        let acli = StubACLI()
+        acli.status = { .offline }
+        acli.answer = { .error("Issue does not exist or you do not have permission to see it.") }
+        await #expect(throws: Tracker.Error.notFound) { try await acli.jira.workItems.get("TEAM-7") }
+    }
+
     @Test func aSecondVagueFailureGivesACLIsWords() async {
         let acli = StubACLI()
         acli.answer = { .error("failed to fetch work item details") }

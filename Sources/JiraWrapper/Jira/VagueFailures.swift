@@ -26,10 +26,15 @@ extension JiraCLI {
 
     /// Runs `command`, and `jira auth status` at the same time, for the site that URLs are built from. It adds no
     /// time, and it isn't kept between calls: a switch in Terminal changes the login for the whole Mac. When both fail,
-    /// the command's error is thrown.
+    /// the command's error is thrown. When only `auth status` failed, it is asked once more, because Jira just answered
+    /// the command; a missing login stays an error.
     func withSite<T: Sendable>(_ command: @Sendable () async throws -> T) async throws -> (value: T, site: String) {
         async let login = self.login()
         let value = try await command()
-        return (value, try await login.site)
+        do {
+            return (value, try await login.site)
+        } catch let error as JiraError where error != .loggedOut {
+            return (value, try await self.login().site)
+        }
     }
 }
