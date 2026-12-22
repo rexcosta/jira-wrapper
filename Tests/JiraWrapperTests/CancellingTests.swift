@@ -7,7 +7,7 @@ import Testing
 @Suite struct CancellingTests {
     @Test(arguments: [
         "account.isAuthenticated", "account.currentLogin", "account.logOut", "workItems.search", "workItems.get", "workItems.count",
-        "workItems.create", "workItems.update", "workItems.transition",
+        "workItems.create", "workItems.update", "workItems.assign", "workItems.transition",
     ])
     func aCancelledTaskThrowsCancelled(call: String) async {
         let acli = StubACLI()
@@ -24,6 +24,7 @@ import Testing
             case "workItems.count": _ = try await jira.workItems.count(matching: "project = TEAM")
             case "workItems.create": _ = try await jira.workItems.create(in: "TEAM", type: "Task", summary: "Write it")
             case "workItems.update": _ = try await jira.workItems.update("TEAM-7", summary: "S", description: nil, type: nil, labels: nil)
+            case "workItems.assign": try await jira.workItems.assign("TEAM-7", to: .me)
             case "workItems.transition": try await jira.workItems.transition("TEAM-7", to: "Done")
             default: Issue.record("no such call: \(call)")
             }
