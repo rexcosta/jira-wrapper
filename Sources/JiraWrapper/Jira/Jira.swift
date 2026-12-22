@@ -1,6 +1,7 @@
 /// The clients for Jira Cloud, which run the Atlassian CLI, `acli`. Each area is given as its protocol: pass the one
 /// your code needs, and its tests can pass a fake.
 public struct Jira: Sendable {
+    public let account: any Tracker.AccountClient
     /// The generic layer, for anything the typed calls don't cover.
     public let cli: JiraCLI
 
@@ -12,5 +13,6 @@ public struct Jira: Sendable {
     /// Builds the acli-backed clients, which share `cli`.
     public init(cli: JiraCLI) {
         self.cli = cli
+        account = JiraAccount(cli: cli)
     }
 }
