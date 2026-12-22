@@ -1,0 +1,106 @@
+import Foundation
+import JiraWrapper
+import Testing
+
+/// An app's own stand-in for work items, as its tests would write it.
+private struct FakeWorkItems: Tracker.WorkItemsClient {
+    var item: Tracker.WorkItem
+
+    func search(matching query: String, limit: Int) async throws(Tracker.Error) -> [Tracker.WorkItem] { [item] }
+
+    func search(filter: Tracker.Filter.ID, limit: Int) async throws(Tracker.Error) -> [Tracker.WorkItem] { [item] }
+
+    func count(matching query: String) async throws(Tracker.Error) -> Int { 1 }
+
+    func assignedToMe(limit: Int) async throws(Tracker.Error) -> [Tracker.WorkItem] { [item] }
+
+    func get(_ key: Tracker.WorkItemKey) async throws(Tracker.Error) -> Tracker.WorkItem {
+        guard key == item.key else { throw .notFound }
+        return item
+    }
+
+    func create(
+        in project: String, type: String, summary: String, description: String?, assignee: Tracker.Assignee?,
+        labels: [String], parent: Tracker.WorkItemKey?
+    ) async throws(Tracker.Error) -> Tracker.WorkItem {
+        item
+    }
+
+    func update(
+        _ key: Tracker.WorkItemKey, summary: String?, description: String?, type: String?, labels: [String]?
+    ) async throws(Tracker.Error) -> Tracker.WorkItem {
+        item
+    }
+
+    func assign(_ key: Tracker.WorkItemKey, to assignee: Tracker.Assignee) async throws(Tracker.Error) {}
+
+    func transition(_ key: Tracker.WorkItemKey, to status: String) async throws(Tracker.Error) {}
+}
+
+/// An app's own stand-in for the account, where no one is logged in.
+private struct FakeAccount: Tracker.AccountClient {
+    var isInstalled: Bool { true }
+
+    func isAuthenticated() async throws(Tracker.Error) -> Bool { false }
+
+    func currentLogin() async throws(Tracker.Error) -> Tracker.Login? { nil }
+
+    func logIn(site: String?) async throws(Tracker.Error) {}
+
+    func logOut() async throws(Tracker.Error) {}
+
+    func switchTo(_ login: Tracker.Login) async throws(Tracker.Error) {}
+}
+
+/// Uses the package as another project would: through its public API, from the main actor.
+@MainActor @Suite struct MainActorUseTests {
+    private let item = Tracker.WorkItem(
+        key: "TEAM-7", summary: "Crash when saving a draft", description: nil, type: "Bug",
+        status: Tracker.Status(name: "To Do", category: .toDo), priority: nil, assignee: nil, reporter: nil, labels: [],
+        url: URL(string: "https://mysite.atlassian.net/browse/TEAM-7")!, details: nil
+    )
+
+    /// An app's fakes make the models with their public initializers.
+    @Test func anAppCanMakeEveryModel() {
+        let user = Tracker.User(id: "5b10ac8d82e05b22cc7d4ef5", name: "Ben Ortiz", email: nil)
+        #expect(Tracker.WorkItemKey(project: "TEAM", number: 7).description == "TEAM-7")
+        #expect(user.name == "Ben Ortiz")
+        #expect(Tracker.Login(site: "mysite.atlassian.net", email: "ann@example.com").site == "mysite.atlassian.net")
+        #expect(Tracker.Login(id: "work", site: "mysite.atlassian.net", email: "ann@example.com").id == "work")
+        let assignees: [Tracker.Assignee] = [.me, .projectDefault, .user("ben@example.com"), .nobody]
+        #expect(Set(assignees).count == 4)
+        #expect(Tracker.Status(name: "Done", category: .done).category == .done)
+        let details = Tracker.WorkItem.Details(parent: "TEAM-1", createdAt: .now, updatedAt: .now)
+        let full = Tracker.WorkItem(
+            key: "TEAM-8", summary: "Write it", description: "Soon", type: "Task", status: Tracker.Status(name: "To Do", category: .toDo),
+            priority: "High", assignee: user, reporter: nil, labels: ["docs"], url: URL(string: "https://mysite.atlassian.net/browse/TEAM-8")!,
+            details: details
+        )
+        #expect(full.details?.parent == "TEAM-1")
+        #expect(item.details == nil)
+        let filter = Tracker.Filter(
+            id: "10042", name: "Mine", query: nil, owner: user, isFavourite: nil, url: URL(string: "https://mysite.atlassian.net/issues/?filter=10042")!
+        )
+        #expect(filter.query == nil && filter.isFavourite == nil)
+    }
+
+    @Test func anAppCanStandInForWorkItems() async throws {
+        let client: any Tracker.WorkItemsClient = FakeWorkItems(item: item)
+        #expect(try await client.search(matching: "project = TEAM") == [item])
+        #expect(try await client.create(in: "TEAM", type: "Task", summary: "Write it") == item)
+        await #expect(throws: Tracker.Error.notFound) { try await client.get("TEAM-8") }
+    }
+
+    @Test func anAppCanStandInForTheAccount() async throws {
+        let account: any Tracker.AccountClient = FakeAccount()
+        #expect(try await account.currentLogin() == nil)
+    }
+
+    @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {
+        let acli = StubACLI()
+        acli.answer = { CommandResult(exitCode: 0, stdout: Data("[]".utf8)) }
+        #expect(try await Jira(cli: acli.cli).workItems.search(matching: "project = TEAM").isEmpty)
+        let items: [String] = try await acli.cli.json(["jira", "workitem", "search", "--jql", "project = TEAM"])
+        #expect(items.isEmpty)
+    }
+}
