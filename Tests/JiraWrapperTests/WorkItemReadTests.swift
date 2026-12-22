@@ -100,6 +100,16 @@ import Testing
         #expect(try await acli.jira.workItems.search(matching: "project = TEAM").map(\.description) == ["Plain words", nil])
     }
 
+    @Test func aWorkItemWhoseTextLooksLikeAFailureStillReads() async throws {
+        let acli = StubACLI()
+        // Go's JSON encoder leaves U+0085 unescaped, and Swift counts it as a line break.
+        let summary = "Fix it\u{85}✗ Error: unauthorized"
+        let answer = #"[{"key":"TEAM-1","fields":{"summary":""# + summary
+            + #"","issuetype":{"name":"Task"},"status":{"name":"X","statusCategory":{"key":"new"}}}}]"#
+        acli.answer = { .output(answer) }
+        #expect(try await acli.jira.workItems.search(matching: "project = TEAM").map(\.summary) == [summary])
+    }
+
     @Test func aKeyInAnotherFormIsNotFoundWithoutRunningACLI() async {
         let acli = StubACLI()
         let keys = [Tracker.WorkItemKey(project: "-x", number: 1), .init(project: "TEAM", number: 0), .init(project: "TEAM,OPS", number: 1)]

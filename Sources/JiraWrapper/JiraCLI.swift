@@ -189,9 +189,13 @@ public struct JiraCLI: Sendable {
         return (answer.successCount ?? 0) >= 1 || (answer.results ?? []).contains { $0.status?.uppercased() == "SUCCESS" }
     }
 
-    /// The lines of `text` that aren't blank, without the spaces around them.
+    /// The lines of `text` that aren't blank, without the spaces around them. Only "\n" ends a line: Go's JSON encoder
+    /// leaves other line breaks, such as U+0085, inside strings, so a work item's text could otherwise start a line
+    /// that looks like a failure.
     private static func lines(of text: String) -> [String] {
-        text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        text.split(whereSeparator: { $0 == "\n" || $0 == "\r\n" })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     /// A line without acli's mark of a failure: "✗ Error: ", "✗ Failure: " or "✗ ".
