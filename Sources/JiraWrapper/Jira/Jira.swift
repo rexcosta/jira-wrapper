@@ -1,0 +1,16 @@
+/// The clients for Jira Cloud, which run the Atlassian CLI, `acli`. Each area is given as its protocol: pass the one
+/// your code needs, and its tests can pass a fake.
+public struct Jira: Sendable {
+    /// The generic layer, for anything the typed calls don't cover.
+    public let cli: JiraCLI
+
+    /// Builds the clients for the `acli` installed on this Mac, with these settings (see `Settings`).
+    public init(settings: Settings = .defaults) {
+        self.init(cli: JiraCLI(settings: settings))
+    }
+
+    /// Builds the acli-backed clients, which share `cli`.
+    public init(cli: JiraCLI) {
+        self.cli = cli
+    }
+}
