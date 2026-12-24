@@ -1,0 +1,92 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "fields": {
+    "comment": {
+      "comments": [
+        {
+          "author": {
+            "accountId": "5b10ac8d82e05b22cc7d4ef5",
+            "accountType": "atlassian",
+            "active": true,
+            "displayName": "Ben Ortiz",
+            "emailAddress": "ben@example.com",
+            "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/user?accountId=5b10ac8d82e05b22cc7d4ef5",
+            "timeZone": "Europe/Lisbon"
+          },
+          "body": {
+            "content": [
+              { "content": [{ "text": "Reproduced on staging.", "type": "text" }], "type": "paragraph" },
+              { "content": [{ "text": "Logs attached.", "type": "text" }], "type": "paragraph" }
+            ],
+            "type": "doc",
+            "version": 1
+          },
+          "created": "2026-12-01T09:30:00.000+0000",
+          "id": "20001",
+          "jsdPublic": true,
+          "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10007/comment/20001",
+          "updateAuthor": {
+            "accountId": "5b10ac8d82e05b22cc7d4ef5",
+            "displayName": "Ben Ortiz"
+          },
+          "updated": "2026-12-01T09:30:00.000+0000"
+        },
+        {
+          "body": {
+            "content": [
+              {
+                "content": [
+                  { "text": "Fixed in ", "type": "text" },
+                  { "attrs": { "id": "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60", "text": "@Ann Lee" }, "type": "mention" }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc",
+            "version": 1
+          },
+          "created": "2026-12-02T14:05:10.250+0100",
+          "id": "20002",
+          "jsdPublic": true,
+          "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10007/comment/20002",
+          "updated": "2026-12-03T08:00:00.000+0100"
+        },
+        {
+          "author": {
+            "accountId": "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60",
+            "accountType": "atlassian",
+            "active": true,
+            "displayName": "Ann Lee",
+            "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/user?accountId=712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60",
+            "timeZone": "America/New_York"
+          },
+          "body": {
+            "content": [
+              {
+                "content": [
+                  { "text": "Line one", "type": "text" },
+                  { "type": "hardBreak" },
+                  { "text": "Line two", "type": "text" }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc",
+            "version": 1
+          },
+          "created": "2026-12-04T17:45:00.000-0500",
+          "id": "20003",
+          "jsdPublic": true,
+          "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10007/comment/20003",
+          "updated": "2026-12-04T17:45:00.000-0500"
+        }
+      ],
+      "maxResults": 3,
+      "startAt": 0,
+      "total": 3
+    }
+  },
+  "id": "10007",
+  "key": "TEAM-7",
+  "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10007"
+}

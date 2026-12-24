@@ -52,6 +52,19 @@ private struct FakeAccount: Tracker.AccountClient {
     func switchTo(_ login: Tracker.Login) async throws(Tracker.Error) {}
 }
 
+/// An app's own stand-ins for the other areas, as its tests would write them: each gives what it was made with.
+private struct FakeComments: Tracker.CommentsClient {
+    var comment: Tracker.Comment
+
+    func list(on workItem: Tracker.WorkItemKey, limit: Int) async throws(Tracker.Error) -> [Tracker.Comment] { [comment] }
+
+    func add(to workItem: Tracker.WorkItemKey, body: String) async throws(Tracker.Error) {}
+
+    func update(_ id: Tracker.Comment.ID, on workItem: Tracker.WorkItemKey, body: String) async throws(Tracker.Error) {}
+
+    func delete(_ id: Tracker.Comment.ID, on workItem: Tracker.WorkItemKey) async throws(Tracker.Error) {}
+}
+
 /// Uses the package as another project would: through its public API, from the main actor.
 @MainActor @Suite struct MainActorUseTests {
     private let item = Tracker.WorkItem(
@@ -82,6 +95,8 @@ private struct FakeAccount: Tracker.AccountClient {
             id: "10042", name: "Mine", query: nil, owner: user, isFavourite: nil, url: URL(string: "https://mysite.atlassian.net/issues/?filter=10042")!
         )
         #expect(filter.query == nil && filter.isFavourite == nil)
+        let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: user, body: "Looks good", createdAt: .now, updatedAt: .now)
+        #expect(comment.workItem == "TEAM-7")
     }
 
     @Test func anAppCanStandInForWorkItems() async throws {
@@ -94,6 +109,13 @@ private struct FakeAccount: Tracker.AccountClient {
     @Test func anAppCanStandInForTheAccount() async throws {
         let account: any Tracker.AccountClient = FakeAccount()
         #expect(try await account.currentLogin() == nil)
+    }
+
+    /// Each area's short calls, the overloads with defaults, work through an app's fakes.
+    @Test func anAppCanStandInForEveryArea() async throws {
+        let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: nil, body: "Looks good", createdAt: .now, updatedAt: .now)
+        let comments: any Tracker.CommentsClient = FakeComments(comment: comment)
+        #expect(try await comments.list(on: "TEAM-7") == [comment])
     }
 
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {
