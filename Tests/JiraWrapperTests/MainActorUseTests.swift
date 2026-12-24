@@ -100,6 +100,26 @@ private struct FakeProjects: Tracker.ProjectsClient {
     func workItemTypes(in project: String) async throws(Tracker.Error) -> [String] { ["Task"] }
 }
 
+private struct FakeBoards: Tracker.BoardsClient {
+    var board: Tracker.Board
+    var sprint: Tracker.Sprint
+    var item: Tracker.WorkItem
+
+    func search(name: String?, project: String?, kind: Tracker.Board.Kind?, limit: Int) async throws(Tracker.Error) -> [Tracker.Board] {
+        [board]
+    }
+
+    func sprints(on board: Tracker.Board.ID, states: Set<Tracker.Sprint.State>, limit: Int) async throws(Tracker.Error) -> [Tracker.Sprint] {
+        states.contains(sprint.state) ? [sprint] : []
+    }
+
+    func workItems(
+        in sprint: Tracker.Sprint.ID, on board: Tracker.Board.ID, matching query: String?, limit: Int
+    ) async throws(Tracker.Error) -> [Tracker.WorkItem] {
+        [item]
+    }
+}
+
 /// Uses the package as another project would: through its public API, from the main actor.
 @MainActor @Suite struct MainActorUseTests {
     private let item = Tracker.WorkItem(
@@ -141,6 +161,15 @@ private struct FakeProjects: Tracker.ProjectsClient {
         #expect(attachment.size == 48213)
         let project = Tracker.Project(key: "TEAM", name: "Team Project", type: "software", url: URL(string: "https://mysite.atlassian.net/browse/TEAM")!)
         #expect(project.id == "TEAM")
+        let kinds: [Tracker.Board.Kind] = [.scrum, .kanban, .simple, .other("next-gen")]
+        #expect(Set(kinds).count == 4)
+        #expect(Tracker.Board(id: 1013, name: "Team Scrum", kind: .scrum, project: "TEAM").project == "TEAM")
+        let states: Set<Tracker.Sprint.State> = [.future, .active, .closed]
+        #expect(states.count == 3)
+        let sprint = Tracker.Sprint(
+            id: 5205, name: "Sprint 12", state: .active, goal: nil, startsAt: nil, endsAt: nil, completedAt: nil, boardID: 1013
+        )
+        #expect(sprint.boardID == 1013)
     }
 
     @Test func anAppCanStandInForWorkItems() async throws {
@@ -176,6 +205,13 @@ private struct FakeProjects: Tracker.ProjectsClient {
         let projects: any Tracker.ProjectsClient = FakeProjects(project: project)
         #expect(try await projects.list() == [project])
         await #expect(throws: Tracker.Error.notFound) { try await projects.get("OPS") }
+
+        let board = Tracker.Board(id: 1013, name: "Team Scrum", kind: .scrum, project: "TEAM")
+        let sprint = Tracker.Sprint(id: 5205, name: "Sprint 12", state: .active, goal: nil, startsAt: nil, endsAt: nil, completedAt: nil, boardID: 1013)
+        let boards: any Tracker.BoardsClient = FakeBoards(board: board, sprint: sprint, item: item)
+        #expect(try await boards.search(project: "TEAM") == [board])
+        #expect(try await boards.sprints(on: 1013) == [sprint])
+        #expect(try await boards.workItems(in: 5205, on: 1013) == [item])
     }
 
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {

@@ -1,0 +1,34 @@
+{
+  "isLast": true,
+  "maxResults": 50,
+  "sprints": [
+    {
+      "completeDate": "2026-12-08T16:12:30.000Z",
+      "endDate": "2026-12-08T15:00:00.000Z",
+      "goal": "Draft autosave",
+      "id": 5204,
+      "link": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/agile/1.0/sprint/5204",
+      "name": "Sprint 11",
+      "startDate": "2026-11-24T15:00:00.000Z",
+      "state": "closed"
+    },
+    {
+      "endDate": "2026-12-22T15:00:00.000Z",
+      "goal": "Ship checkout",
+      "id": 5205,
+      "link": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/agile/1.0/sprint/5205",
+      "name": "Sprint 12",
+      "startDate": "2026-12-08T15:00:48.500Z",
+      "state": "active"
+    },
+    {
+      "goal": "",
+      "id": 5206,
+      "link": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/agile/1.0/sprint/5206",
+      "name": "Sprint 13",
+      "state": "future"
+    }
+  ],
+  "startAt": 0,
+  "total": 3
+}

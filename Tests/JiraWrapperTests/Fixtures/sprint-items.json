@@ -1,0 +1,19 @@
+{
+  "issues": [
+    {
+      "fields": { "summary": "Update the onboarding copy" },
+      "id": "10009",
+      "key": "TEAM-9",
+      "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/agile/1.0/issue/10009"
+    },
+    {
+      "fields": { "summary": "Crash when saving a draft" },
+      "id": "10007",
+      "key": "TEAM-7",
+      "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/agile/1.0/issue/10007"
+    }
+  ],
+  "maxResults": 50,
+  "startAt": 0,
+  "total": 2
+}
