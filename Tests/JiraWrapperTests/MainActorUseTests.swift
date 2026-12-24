@@ -120,6 +120,18 @@ private struct FakeBoards: Tracker.BoardsClient {
     }
 }
 
+private struct FakeFilters: Tracker.FiltersClient {
+    var filter: Tracker.Filter
+
+    func mine() async throws(Tracker.Error) -> [Tracker.Filter] { [filter] }
+
+    func favourites() async throws(Tracker.Error) -> [Tracker.Filter] { [] }
+
+    func search(name: String?, owner: String?, limit: Int) async throws(Tracker.Error) -> [Tracker.Filter] { [filter] }
+
+    func addToFavourites(_ id: Tracker.Filter.ID) async throws(Tracker.Error) {}
+}
+
 /// Uses the package as another project would: through its public API, from the main actor.
 @MainActor @Suite struct MainActorUseTests {
     private let item = Tracker.WorkItem(
@@ -212,6 +224,12 @@ private struct FakeBoards: Tracker.BoardsClient {
         #expect(try await boards.search(project: "TEAM") == [board])
         #expect(try await boards.sprints(on: 1013) == [sprint])
         #expect(try await boards.workItems(in: 5205, on: 1013) == [item])
+
+        let filter = Tracker.Filter(
+            id: "10042", name: "Mine", query: nil, owner: nil, isFavourite: nil, url: URL(string: "https://mysite.atlassian.net/issues/?filter=10042")!
+        )
+        let filters: any Tracker.FiltersClient = FakeFilters(filter: filter)
+        #expect(try await filters.mine() == [filter])
     }
 
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {
