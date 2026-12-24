@@ -1,0 +1,11 @@
+{
+  "isLast": true,
+  "maxResults": 50,
+  "startAt": 0,
+  "total": 3,
+  "values": [
+    { "id": 1013, "location": "Team Project (TEAM)", "name": "Team Scrum", "type": "scrum" },
+    { "id": 1333, "location": "Operations (OPS)", "name": "Ops Kanban", "type": "kanban" },
+    { "id": 1400, "location": "Ann Lee", "name": "Ann's board", "type": "simple" }
+  ]
+}

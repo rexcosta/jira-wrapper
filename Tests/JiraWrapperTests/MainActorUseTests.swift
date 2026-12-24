@@ -85,6 +85,53 @@ private struct FakeAttachments: Tracker.AttachmentsClient {
     func delete(_ id: Tracker.Attachment.ID) async throws(Tracker.Error) {}
 }
 
+private struct FakeProjects: Tracker.ProjectsClient {
+    var project: Tracker.Project
+
+    func list(limit: Int) async throws(Tracker.Error) -> [Tracker.Project] { [project] }
+
+    func recent() async throws(Tracker.Error) -> [Tracker.Project] { [project] }
+
+    func get(_ key: String) async throws(Tracker.Error) -> Tracker.Project {
+        guard key == project.key else { throw .notFound }
+        return project
+    }
+
+    func workItemTypes(in project: String) async throws(Tracker.Error) -> [String] { ["Task"] }
+}
+
+private struct FakeBoards: Tracker.BoardsClient {
+    var board: Tracker.Board
+    var sprint: Tracker.Sprint
+    var item: Tracker.WorkItem
+
+    func search(name: String?, project: String?, kind: Tracker.Board.Kind?, limit: Int) async throws(Tracker.Error) -> [Tracker.Board] {
+        [board]
+    }
+
+    func sprints(on board: Tracker.Board.ID, states: Set<Tracker.Sprint.State>, limit: Int) async throws(Tracker.Error) -> [Tracker.Sprint] {
+        states.contains(sprint.state) ? [sprint] : []
+    }
+
+    func workItems(
+        in sprint: Tracker.Sprint.ID, on board: Tracker.Board.ID, matching query: String?, limit: Int
+    ) async throws(Tracker.Error) -> [Tracker.WorkItem] {
+        [item]
+    }
+}
+
+private struct FakeFilters: Tracker.FiltersClient {
+    var filter: Tracker.Filter
+
+    func mine() async throws(Tracker.Error) -> [Tracker.Filter] { [filter] }
+
+    func favourites() async throws(Tracker.Error) -> [Tracker.Filter] { [] }
+
+    func search(name: String?, owner: String?, limit: Int) async throws(Tracker.Error) -> [Tracker.Filter] { [filter] }
+
+    func addToFavourites(_ id: Tracker.Filter.ID) async throws(Tracker.Error) {}
+}
+
 /// Uses the package as another project would: through its public API, from the main actor.
 @MainActor @Suite struct MainActorUseTests {
     private let item = Tracker.WorkItem(
@@ -124,6 +171,17 @@ private struct FakeAttachments: Tracker.AttachmentsClient {
             url: URL(string: "https://mysite.atlassian.net/rest/api/3/attachment/content/10010")!
         )
         #expect(attachment.size == 48213)
+        let project = Tracker.Project(key: "TEAM", name: "Team Project", type: "software", url: URL(string: "https://mysite.atlassian.net/browse/TEAM")!)
+        #expect(project.id == "TEAM")
+        let kinds: [Tracker.Board.Kind] = [.scrum, .kanban, .simple, .other("next-gen")]
+        #expect(Set(kinds).count == 4)
+        #expect(Tracker.Board(id: 1013, name: "Team Scrum", kind: .scrum, project: "TEAM").project == "TEAM")
+        let states: Set<Tracker.Sprint.State> = [.future, .active, .closed]
+        #expect(states.count == 3)
+        let sprint = Tracker.Sprint(
+            id: 5205, name: "Sprint 12", state: .active, goal: nil, startsAt: nil, endsAt: nil, completedAt: nil, boardID: 1013
+        )
+        #expect(sprint.boardID == 1013)
     }
 
     @Test func anAppCanStandInForWorkItems() async throws {
@@ -154,12 +212,31 @@ private struct FakeAttachments: Tracker.AttachmentsClient {
         )
         let attachments: any Tracker.AttachmentsClient = FakeAttachments(attachment: attachment)
         #expect(try await attachments.list(on: "TEAM-7") == [attachment])
+
+        let project = Tracker.Project(key: "TEAM", name: "Team Project", type: "software", url: URL(string: "https://mysite.atlassian.net/browse/TEAM")!)
+        let projects: any Tracker.ProjectsClient = FakeProjects(project: project)
+        #expect(try await projects.list() == [project])
+        await #expect(throws: Tracker.Error.notFound) { try await projects.get("OPS") }
+
+        let board = Tracker.Board(id: 1013, name: "Team Scrum", kind: .scrum, project: "TEAM")
+        let sprint = Tracker.Sprint(id: 5205, name: "Sprint 12", state: .active, goal: nil, startsAt: nil, endsAt: nil, completedAt: nil, boardID: 1013)
+        let boards: any Tracker.BoardsClient = FakeBoards(board: board, sprint: sprint, item: item)
+        #expect(try await boards.search(project: "TEAM") == [board])
+        #expect(try await boards.sprints(on: 1013) == [sprint])
+        #expect(try await boards.workItems(in: 5205, on: 1013) == [item])
+
+        let filter = Tracker.Filter(
+            id: "10042", name: "Mine", query: nil, owner: nil, isFavourite: nil, url: URL(string: "https://mysite.atlassian.net/issues/?filter=10042")!
+        )
+        let filters: any Tracker.FiltersClient = FakeFilters(filter: filter)
+        #expect(try await filters.mine() == [filter])
     }
 
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {
         let acli = StubACLI()
         acli.answer = { CommandResult(exitCode: 0, stdout: Data("[]".utf8)) }
         #expect(try await Jira(cli: acli.cli).workItems.search(matching: "project = TEAM").isEmpty)
+        #expect(try await Jira(cli: acli.cli).projects.list().isEmpty)
         let items: [String] = try await acli.cli.json(["jira", "workitem", "search", "--jql", "project = TEAM"])
         #expect(items.isEmpty)
     }

@@ -11,6 +11,9 @@ import Testing
         "comments.list", "comments.add", "comments.update", "comments.delete",
         "links.list", "links.create", "links.delete", "links.types",
         "attachments.list", "attachments.delete",
+        "projects.list", "projects.recent", "projects.get", "projects.workItemTypes",
+        "boards.search", "boards.sprints", "boards.workItems",
+        "filters.mine", "filters.favourites", "filters.search", "filters.addToFavourites",
     ])
     func aCancelledTaskThrowsCancelled(call: String) async {
         let acli = StubACLI()
@@ -39,6 +42,17 @@ import Testing
             case "links.types": _ = try await jira.links.types()
             case "attachments.list": _ = try await jira.attachments.list(on: "TEAM-7")
             case "attachments.delete": try await jira.attachments.delete("10010")
+            case "projects.list": _ = try await jira.projects.list()
+            case "projects.recent": _ = try await jira.projects.recent()
+            case "projects.get": _ = try await jira.projects.get("TEAM")
+            case "projects.workItemTypes": _ = try await jira.projects.workItemTypes(in: "TEAM")
+            case "boards.search": _ = try await jira.boards.search(project: "TEAM")
+            case "boards.sprints": _ = try await jira.boards.sprints(on: 1013)
+            case "boards.workItems": _ = try await jira.boards.workItems(in: 5205, on: 1013)
+            case "filters.mine": _ = try await jira.filters.mine()
+            case "filters.favourites": _ = try await jira.filters.favourites()
+            case "filters.search": _ = try await jira.filters.search(name: nil, owner: nil, limit: 30)
+            case "filters.addToFavourites": try await jira.filters.addToFavourites("10042")
             default: Issue.record("no such call: \(call)")
             }
         }
