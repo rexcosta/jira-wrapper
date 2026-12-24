@@ -17,14 +17,12 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
     }
 
     func search(filter: Tracker.Filter.ID, limit: Int) async throws(Tracker.Error) -> [Tracker.WorkItem] {
-        try await list(["--filter", filter], limit: limit)
+        try await list(["--filter", try Checked.id(filter)], limit: limit)
     }
 
     func count(matching query: String) async throws(Tracker.Error) -> Int {
         try await withTrackerErrors {
-            let output = try await cli.explainingVagueFailures(retry: true) {
-                try await cli.run(["jira", "workitem", "search", "--jql", query, "--count"])
-            }
+            let output = try await cli.read(["jira", "workitem", "search", "--jql", query, "--count"])
             // "✓ Number of work items in the search: 2710", even with --json.
             let line = String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline)
                 .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -41,7 +39,7 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
     }
 
     func get(_ key: Tracker.WorkItemKey) async throws(Tracker.Error) -> Tracker.WorkItem {
-        let key = try Self.checked(key)
+        let key = try Checked.key(key)
         return try await withTrackerErrors {
             let (answer, site) = try await cli.explainingVagueFailures(retry: true) {
                 try await cli.withSite { () async throws -> WorkItemAnswer in
@@ -56,16 +54,16 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
         in project: String, type: String, summary: String, description: String?, assignee: Tracker.Assignee?,
         labels: [String], parent: Tracker.WorkItemKey?
     ) async throws(Tracker.Error) -> Tracker.WorkItem {
-        try Self.check(project: project)
-        try Self.check(labels: labels)
+        _ = try Checked.project(project)
+        try Checked.labels(labels)
         var arguments = ["jira", "workitem", "create", "--project", project, "--type", type, "--summary", summary]
         if let description, !description.isEmpty { arguments += ["--description", ADF.document(for: description)] }
-        if let assignee, let name = try Self.name(of: assignee) { arguments += ["--assignee", name] }
+        if let assignee, let name = try Checked.name(of: assignee) { arguments += ["--assignee", name] }
         if !labels.isEmpty { arguments += ["--label", labels.joined(separator: ",")] }
-        if let parent { arguments += ["--parent", try Self.checked(parent)] }
+        if let parent { arguments += ["--parent", try Checked.key(parent)] }
 
         let output = try await withTrackerErrors {
-            try await cli.explainingVagueFailures(retry: false) { try await cli.run(arguments + ["--json"]) }
+            try await cli.change(arguments + ["--json"])
         }
         // acli said that the create worked: an answer that can't be read may hide a new work item.
         guard let made = try? JiraCLI.decoder.decode(CreatedAnswer.self, from: JiraCLI.jsonPart(of: output)),
@@ -95,8 +93,8 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
     func update(
         _ key: Tracker.WorkItemKey, summary: String?, description: String?, type: String?, labels: [String]?
     ) async throws(Tracker.Error) -> Tracker.WorkItem {
-        let text = try Self.checked(key)
-        if let labels { try Self.check(labels: labels) }
+        let text = try Checked.key(key)
+        if let labels { try Checked.labels(labels) }
 
         var changes: [String] = []
         if let summary { changes += ["--summary", summary] }
@@ -123,13 +121,13 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
     }
 
     func assign(_ key: Tracker.WorkItemKey, to assignee: Tracker.Assignee) async throws(Tracker.Error) {
-        let text = try Self.checked(key)
-        let who = try Self.name(of: assignee).map { ["--assignee", $0] } ?? ["--remove-assignee"]
+        let text = try Checked.key(key)
+        let who = try Checked.name(of: assignee).map { ["--assignee", $0] } ?? ["--remove-assignee"]
         try await change(["jira", "workitem", "assign", "--key", text] + who + ["--yes", "--json"])
     }
 
     func transition(_ key: Tracker.WorkItemKey, to status: String) async throws(Tracker.Error) {
-        let text = try Self.checked(key)
+        let text = try Checked.key(key)
         try await change(["jira", "workitem", "transition", "--key", text, "--status", status, "--yes", "--json"])
     }
 
@@ -137,12 +135,7 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
     /// answer that can't be read says nothing. A change is never tried again: when acli's words are vague,
     /// `auth status` only says why.
     private func change(_ arguments: [String]) async throws(Tracker.Error) {
-        try await withTrackerErrors {
-            let output = try await cli.explainingVagueFailures(retry: false) { try await cli.run(arguments) }
-            guard JiraCLI.confirmsChange(output) else {
-                throw JiraError.failed("Jira's answer could not be read, so the change may not have been made")
-            }
-        }
+        try await withTrackerErrors { try await cli.confirmedChange(arguments) }
     }
 
     /// The labels a work item has now.
@@ -155,58 +148,16 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
         }
     }
 
-    /// How acli names an assignee; nil for `.nobody`, which acli removes with `--remove-assignee`. acli would read the
-    /// names "default" and "@me" as the other choices, and splits names at commas: such a name is `notFound`.
-    private static func name(of assignee: Tracker.Assignee) throws(Tracker.Error) -> String? {
-        switch assignee {
-        case .me: return "@me"
-        case .projectDefault: return "default"
-        case .nobody: return nil
-        case .user(let user):
-            guard !user.isEmpty, user != "default", user != "@me", !user.contains(",") else { throw .notFound }
-            return user
-        }
-    }
-
-    /// A project's key, checked before anything runs: acli would read "TEAM,OPS" as two projects, and make two work
-    /// items.
-    private static func check(project: String) throws(Tracker.Error) {
-        guard project.wholeMatch(of: /[A-Za-z][A-Za-z0-9_]*/) != nil else { throw .notFound }
-    }
-
-    /// Labels, checked before anything runs: acli splits them at commas and reads double quotes, and Jira refuses
-    /// spaces.
-    private static func check(labels: [String]) throws(Tracker.Error) {
-        let refused = labels.contains { label in
-            label.isEmpty || label.contains { $0.isWhitespace || $0 == "," || $0 == "\"" }
-        }
-        if refused { throw .failed("A label can't be empty or have a space, a comma or a double quote") }
-    }
-
-    /// The key's text, or `notFound` when it isn't in the form "TEAM-123": `view` takes the key as a bare argument, so
-    /// a key that starts with "-" would be read as an option.
-    static func checked(_ key: Tracker.WorkItemKey) throws(Tracker.Error) -> String {
-        guard let text = Tracker.WorkItemKey(key.description)?.description else { throw .notFound }
-        return text
-    }
-
-    /// The work items of one search, with the list's fields. A limit of 0 or less runs nothing, and a limit over 100
-    /// gets the paging time limit.
+    /// The work items of one search, with the list's fields, from every page, cut to `limit`. A limit of 0 or less runs
+    /// nothing, and a limit over 100 gets the paging time limit.
     private func list(_ selection: [String], limit: Int) async throws(Tracker.Error) -> [Tracker.WorkItem] {
         guard limit > 0 else { return [] }
-        let arguments = ["jira", "workitem", "search"] + selection + ["--fields", Self.listFields]
-            + (limit == .max ? ["--paginate"] : ["--limit", String(limit)]) + ["--json"]
-        let timeout = limit > 100 ? cli.settings.pagingTimeout : cli.settings.timeout
+        let (flags, timeout) = cli.listing(limit: limit)
+        let arguments = ["jira", "workitem", "search"] + selection + ["--fields", Self.listFields] + flags + ["--json"]
 
         return try await withTrackerErrors {
-            let (output, site) = try await cli.explainingVagueFailures(retry: true) {
-                try await cli.withSite { try await cli.run(arguments, timeout: timeout) }
-            }
-            // An empty result is "[]", or nothing at all.
-            let json = JiraCLI.jsonPart(of: output)
-            let blanks: Set<UInt8> = [0x20, 0x09, 0x0A, 0x0D]
-            guard json.contains(where: { !blanks.contains($0) }) else { return [] }
-            return try JiraCLI.decoder.decode([WorkItemAnswer].self, from: json).map { answer in
+            let (output, site) = try await cli.readWithSite(arguments, timeout: timeout)
+            return try JiraCLI.items(WorkItemAnswer.self, under: nil, in: output).prefix(limit).map { answer in
                 try answer.workItem(site: site, withDetails: false)
             }
         }
