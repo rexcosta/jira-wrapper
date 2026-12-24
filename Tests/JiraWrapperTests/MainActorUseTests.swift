@@ -77,6 +77,14 @@ private struct FakeLinks: Tracker.LinksClient {
     func types() async throws(Tracker.Error) -> [String] { [link.type.name] }
 }
 
+private struct FakeAttachments: Tracker.AttachmentsClient {
+    var attachment: Tracker.Attachment
+
+    func list(on workItem: Tracker.WorkItemKey) async throws(Tracker.Error) -> [Tracker.Attachment] { [attachment] }
+
+    func delete(_ id: Tracker.Attachment.ID) async throws(Tracker.Error) {}
+}
+
 /// Uses the package as another project would: through its public API, from the main actor.
 @MainActor @Suite struct MainActorUseTests {
     private let item = Tracker.WorkItem(
@@ -111,6 +119,11 @@ private struct FakeLinks: Tracker.LinksClient {
         #expect(comment.workItem == "TEAM-7")
         let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
         #expect(Tracker.Link(id: "90002", type: blocks, direction: .inward, other: "TEAM-6").phrase == "is blocked by")
+        let attachment = Tracker.Attachment(
+            id: "10010", fileName: "screenshot.png", size: 48213, mediaType: "image/png", author: nil, createdAt: .now,
+            url: URL(string: "https://mysite.atlassian.net/rest/api/3/attachment/content/10010")!
+        )
+        #expect(attachment.size == 48213)
     }
 
     @Test func anAppCanStandInForWorkItems() async throws {
@@ -134,6 +147,13 @@ private struct FakeLinks: Tracker.LinksClient {
         let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
         let links: any Tracker.LinksClient = FakeLinks(link: Tracker.Link(id: "90002", type: blocks, direction: .outward, other: "TEAM-9"))
         #expect(try await links.types() == ["Blocks"])
+
+        let attachment = Tracker.Attachment(
+            id: "10010", fileName: "notes.txt", size: 12, mediaType: nil, author: nil, createdAt: .now,
+            url: URL(string: "https://mysite.atlassian.net/rest/api/3/attachment/content/10010")!
+        )
+        let attachments: any Tracker.AttachmentsClient = FakeAttachments(attachment: attachment)
+        #expect(try await attachments.list(on: "TEAM-7") == [attachment])
     }
 
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {
