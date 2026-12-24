@@ -8,6 +8,9 @@ import Testing
     @Test(arguments: [
         "account.isAuthenticated", "account.currentLogin", "account.logOut", "workItems.search", "workItems.get", "workItems.count",
         "workItems.create", "workItems.update", "workItems.assign", "workItems.transition",
+        "comments.list", "comments.add", "comments.update", "comments.delete",
+        "links.list", "links.create", "links.delete", "links.types",
+        "attachments.list", "attachments.delete",
     ])
     func aCancelledTaskThrowsCancelled(call: String) async {
         let acli = StubACLI()
@@ -26,6 +29,16 @@ import Testing
             case "workItems.update": _ = try await jira.workItems.update("TEAM-7", summary: "S", description: nil, type: nil, labels: nil)
             case "workItems.assign": try await jira.workItems.assign("TEAM-7", to: .me)
             case "workItems.transition": try await jira.workItems.transition("TEAM-7", to: "Done")
+            case "comments.list": _ = try await jira.comments.list(on: "TEAM-7")
+            case "comments.add": try await jira.comments.add(to: "TEAM-7", body: "Hi")
+            case "comments.update": try await jira.comments.update("20001", on: "TEAM-7", body: "Hi")
+            case "comments.delete": try await jira.comments.delete("20001", on: "TEAM-7")
+            case "links.list": _ = try await jira.links.list(on: "TEAM-7")
+            case "links.create": try await jira.links.create(from: "TEAM-7", to: "TEAM-9", type: "Blocks")
+            case "links.delete": try await jira.links.delete("90002")
+            case "links.types": _ = try await jira.links.types()
+            case "attachments.list": _ = try await jira.attachments.list(on: "TEAM-7")
+            case "attachments.delete": try await jira.attachments.delete("10010")
             default: Issue.record("no such call: \(call)")
             }
         }

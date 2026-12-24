@@ -1,0 +1,35 @@
+{
+  "fields": {
+    "attachment": [
+      {
+        "author": {
+          "accountId": "5b10ac8d82e05b22cc7d4ef5",
+          "accountType": "atlassian",
+          "active": true,
+          "displayName": "Ben Ortiz",
+          "emailAddress": "ben@example.com",
+          "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/user?accountId=5b10ac8d82e05b22cc7d4ef5"
+        },
+        "content": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/attachment/content/10010",
+        "created": "2026-12-05T10:00:00.000+0000",
+        "filename": "screenshot.png",
+        "id": "10010",
+        "mimeType": "image/png",
+        "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/attachment/10010",
+        "size": 48213,
+        "thumbnail": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/attachment/thumbnail/10010"
+      },
+      {
+        "content": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/attachment/content/10011",
+        "created": "2026-12-06T11:30:00.500+0200",
+        "filename": "notes.txt",
+        "id": "10011",
+        "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/attachment/10011",
+        "size": 12
+      }
+    ]
+  },
+  "id": "10007",
+  "key": "TEAM-7",
+  "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10007"
+}

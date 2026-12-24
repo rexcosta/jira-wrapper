@@ -52,6 +52,39 @@ private struct FakeAccount: Tracker.AccountClient {
     func switchTo(_ login: Tracker.Login) async throws(Tracker.Error) {}
 }
 
+/// An app's own stand-ins for the other areas, as its tests would write them: each gives what it was made with.
+private struct FakeComments: Tracker.CommentsClient {
+    var comment: Tracker.Comment
+
+    func list(on workItem: Tracker.WorkItemKey, limit: Int) async throws(Tracker.Error) -> [Tracker.Comment] { [comment] }
+
+    func add(to workItem: Tracker.WorkItemKey, body: String) async throws(Tracker.Error) {}
+
+    func update(_ id: Tracker.Comment.ID, on workItem: Tracker.WorkItemKey, body: String) async throws(Tracker.Error) {}
+
+    func delete(_ id: Tracker.Comment.ID, on workItem: Tracker.WorkItemKey) async throws(Tracker.Error) {}
+}
+
+private struct FakeLinks: Tracker.LinksClient {
+    var link: Tracker.Link
+
+    func list(on workItem: Tracker.WorkItemKey) async throws(Tracker.Error) -> [Tracker.Link] { [link] }
+
+    func create(from: Tracker.WorkItemKey, to: Tracker.WorkItemKey, type: String) async throws(Tracker.Error) {}
+
+    func delete(_ id: Tracker.Link.ID) async throws(Tracker.Error) {}
+
+    func types() async throws(Tracker.Error) -> [String] { [link.type.name] }
+}
+
+private struct FakeAttachments: Tracker.AttachmentsClient {
+    var attachment: Tracker.Attachment
+
+    func list(on workItem: Tracker.WorkItemKey) async throws(Tracker.Error) -> [Tracker.Attachment] { [attachment] }
+
+    func delete(_ id: Tracker.Attachment.ID) async throws(Tracker.Error) {}
+}
+
 /// Uses the package as another project would: through its public API, from the main actor.
 @MainActor @Suite struct MainActorUseTests {
     private let item = Tracker.WorkItem(
@@ -82,6 +115,15 @@ private struct FakeAccount: Tracker.AccountClient {
             id: "10042", name: "Mine", query: nil, owner: user, isFavourite: nil, url: URL(string: "https://mysite.atlassian.net/issues/?filter=10042")!
         )
         #expect(filter.query == nil && filter.isFavourite == nil)
+        let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: user, body: "Looks good", createdAt: .now, updatedAt: .now)
+        #expect(comment.workItem == "TEAM-7")
+        let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
+        #expect(Tracker.Link(id: "90002", type: blocks, direction: .inward, other: "TEAM-6").phrase == "is blocked by")
+        let attachment = Tracker.Attachment(
+            id: "10010", fileName: "screenshot.png", size: 48213, mediaType: "image/png", author: nil, createdAt: .now,
+            url: URL(string: "https://mysite.atlassian.net/rest/api/3/attachment/content/10010")!
+        )
+        #expect(attachment.size == 48213)
     }
 
     @Test func anAppCanStandInForWorkItems() async throws {
@@ -94,6 +136,24 @@ private struct FakeAccount: Tracker.AccountClient {
     @Test func anAppCanStandInForTheAccount() async throws {
         let account: any Tracker.AccountClient = FakeAccount()
         #expect(try await account.currentLogin() == nil)
+    }
+
+    /// Each area's short calls, the overloads with defaults, work through an app's fakes.
+    @Test func anAppCanStandInForEveryArea() async throws {
+        let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: nil, body: "Looks good", createdAt: .now, updatedAt: .now)
+        let comments: any Tracker.CommentsClient = FakeComments(comment: comment)
+        #expect(try await comments.list(on: "TEAM-7") == [comment])
+
+        let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
+        let links: any Tracker.LinksClient = FakeLinks(link: Tracker.Link(id: "90002", type: blocks, direction: .outward, other: "TEAM-9"))
+        #expect(try await links.types() == ["Blocks"])
+
+        let attachment = Tracker.Attachment(
+            id: "10010", fileName: "notes.txt", size: 12, mediaType: nil, author: nil, createdAt: .now,
+            url: URL(string: "https://mysite.atlassian.net/rest/api/3/attachment/content/10010")!
+        )
+        let attachments: any Tracker.AttachmentsClient = FakeAttachments(attachment: attachment)
+        #expect(try await attachments.list(on: "TEAM-7") == [attachment])
     }
 
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {

@@ -1,0 +1,53 @@
+{
+  "fields": {
+    "issuelinks": [
+      {
+        "id": "90002",
+        "inwardIssue": {
+          "fields": {
+            "issuetype": { "id": "10002", "name": "Task", "subtask": false },
+            "priority": { "id": "3", "name": "Medium" },
+            "status": { "id": "3", "name": "In Progress", "statusCategory": { "id": 4, "key": "indeterminate", "name": "In Progress" } },
+            "summary": "Save drafts locally"
+          },
+          "id": "10006",
+          "key": "TEAM-6",
+          "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10006"
+        },
+        "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issueLink/90002",
+        "type": {
+          "id": "10000",
+          "inward": "is blocked by",
+          "name": "Blocks",
+          "outward": "blocks",
+          "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issueLinkType/10000"
+        }
+      },
+      {
+        "id": "90003",
+        "outwardIssue": {
+          "fields": {
+            "issuetype": { "id": "10001", "name": "Bug", "subtask": false },
+            "priority": { "id": "2", "name": "High" },
+            "status": { "id": "1", "name": "To Do", "statusCategory": { "id": 2, "key": "new", "name": "To Do" } },
+            "summary": "Draft list flickers"
+          },
+          "id": "10005",
+          "key": "TEAM-5",
+          "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10005"
+        },
+        "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issueLink/90003",
+        "type": {
+          "id": "10003",
+          "inward": "relates to",
+          "name": "Relates",
+          "outward": "relates to",
+          "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issueLinkType/10003"
+        }
+      }
+    ]
+  },
+  "id": "10007",
+  "key": "TEAM-7",
+  "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/issue/10007"
+}

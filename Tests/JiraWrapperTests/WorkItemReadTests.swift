@@ -60,6 +60,29 @@ import Testing
         #expect(acli.commands == [.jira("workitem", "search", "--filter", "10042", "--fields", list, "--limit", "30", "--json")])
     }
 
+    @Test(arguments: ["", "1,2", "-x"])
+    func aFilterIDInAnotherFormRunsNothing(filter: String) async {
+        let acli = StubACLI()
+        await #expect(throws: Tracker.Error.notFound) { try await acli.jira.workItems.search(filter: filter) }
+        #expect(acli.calls.isEmpty)
+    }
+
+    @Test func aSearchReadsEveryPage() async throws {
+        let acli = StubACLI()
+        let first = oneItem()
+        let second = first.replacingOccurrences(of: "TEAM-1", with: "TEAM-2")
+        acli.answer = { .output(first + "\n" + second) }
+        #expect(try await acli.jira.workItems.search(matching: "project = TEAM").map(\.key) == ["TEAM-1", "TEAM-2"])
+    }
+
+    @Test func aSearchIsCutToTheLimit() async throws {
+        let acli = StubACLI()
+        let first = oneItem()
+        let second = first.replacingOccurrences(of: "TEAM-1", with: "TEAM-2")
+        acli.answer = { .output(first + second) }
+        #expect(try await acli.jira.workItems.search(matching: "project = TEAM", limit: 1).map(\.key) == ["TEAM-1"])
+    }
+
     @Test func assignedToMeAsksForOpenWorkItemsNewestFirst() async throws {
         let acli = StubACLI()
         acli.answer = { .output("[]") }
