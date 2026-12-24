@@ -14,7 +14,7 @@ swift test --filter WorkItemReadTests                                     # one 
 swift test --filter 'WorkItemReadTests/getReadsEveryFieldAndTheDetails'   # one test
 ```
 
-Live tests come in step 3 of the design. They will run only when `JIRA_WRAPPER_LIVE_PROJECT=KEY` is set, and they create, change and delete work items in that project. Keep the variable unset, and run them only when the user asks.
+The live tests, `LiveTests`, run only when `JIRA_WRAPPER_LIVE_PROJECT=KEY` is set. They need `acli`, logged in, and they create, change and delete work items in that project. Keep the variable unset, and run them only when the user asks. `JIRA_WRAPPER_LIVE_STATUS` names a status a new work item can move to ("In Progress" by default), `JIRA_WRAPPER_LIVE_SLOW=1` adds the test with 101 comments, and `JIRA_WRAPPER_LIVE_ATTACHMENTS` names a work item with a file, whose attachments are read.
 
 ## Architecture
 
@@ -30,10 +30,12 @@ The command runner is part of `JiraWrapper` (`CommandRunner.swift`): the `Comman
 An acli-backed method:
 
 - wraps its body in `withTrackerErrors { }`, which turns `JiraError`, `DecodingError` and `CancellationError` into `Tracker.Error`. A method that catches errors itself (`isAuthenticated`, `currentLogin`, `logOut`) must let `.cancelled` through. The one exception: once the command of `create` or `update` worked, any later failure, a cancel too, is `failed("KEY was created, but …")` or `failed("KEY was changed, but …")`, so that an app doesn't make a second work item;
-- checks values before anything runs: keys again with `WorkItemKey(key.description)`, and project keys, labels and users. A key in another form throws `notFound`, because a key that starts with "-" would be an option;
-- passes `--json` wherever the command has it, because a refused change can exit with 0. `output(of:)` reads the results, and a change counts as done only with acli's word of success (`JiraCLI.confirmsChange`): anything else is `failed("Jira's answer could not be read, so the change may not have been made")`. When the answer to `create` can't be read, the error says that a work item was probably created;
-- sends descriptions as ADF that the package made (`ADF.document(for:)`), never as text: acli reads text that looks like JSON as ADF;
-- builds URLs from the site that `auth status` gives, run at the same time as the command (`withSite`), and never from `self`. When only `auth status` failed, it is asked once more;
+- checks values before anything runs, with `Checked` (`Jira/Values.swift`): keys again with `WorkItemKey(key.description)`, project keys, labels, users, and IDs. An ID that Jira gave is ASCII digits, and a board's or a sprint's is 1 or more. A key or an ID in another form throws `notFound`, because a key that starts with "-" would be an option, and acli splits "1,2" into two IDs;
+- passes `--json` wherever the command has it, because a refused change can exit with 0. `output(of:)` reads the results, and a change counts as done only with acli's word of success (`JiraCLI.confirmsChange`, or `confirmedChange` in `Jira/Reading.swift`): anything else is `failed("Jira's answer could not be read, so the change may not have been made")`. When the answer to `create` can't be read, the error says that a work item was probably created. `comment create` may answer with the new comment instead, which has an ID. The changes without `--json` (comment update and delete, link create and delete, attachment delete, add-favourite) count as done when acli exits with 0 and prints no "✗" line;
+- reads and changes through `Jira/Reading.swift`: `read` and `readWithSite` run a read once more after vague words, and `change` never runs again. A list passes `listing(limit:)`'s flags, and is cut to `limit`;
+- reads a list with `JiraCLI.items(_:under:in:)` (`Jira/Pages.swift`): acli prints one JSON document per page, back to back, as a bare array or as an object that holds the items (`values`, `sprints`, `issues`). One document, such as `view`'s, is read with `JiraCLI.decode`. A missing list field, such as `comment` in `view --fields comment`, throws: nothing was read. A list that says how many items it has in all (`total`, read with `itemsAndTotal`) and comes back with fewer than the limit asks for throws too, rather than return a short list: a sprint's work items, and the comments that `view` holds;
+- sends descriptions and comments as ADF that the package made (`ADF.document(for:)`), never as text: acli reads text that looks like JSON as ADF. `comment update` takes it in a file (`--body-adf`), in the person's temporary folder, readable only by them, and removed after the command whatever happens;
+- builds URLs from the site that `auth status` gives, run at the same time as the command (`withSite`), and never from `self`. When only `auth status` failed, it is asked once more. Reads whose models have no URL, such as comments, links, boards and sprints, don't ask for the site;
 - asks `auth status` why when acli's words are vague (`explainingVagueFailures`). A read runs once more; a change never does.
 
 To grow the API:
@@ -64,6 +66,7 @@ Swift Testing (`@Suite`, `@Test`, `#expect`), not XCTest. Except the live tests,
 - **Fixtures:** `Tests/JiraWrapperTests/Fixtures/` holds answers in the shapes acli prints, with made-up values. `.fixture("name")` reads one.
 - **Cancelling:** each client has its cases in `CancellingTests`: a cancelled task throws `.cancelled`.
 - **Use from outside:** `MainActorUseTests` uses the public API only, from the main actor.
+- **Live tests:** each one makes its work items with `create`, which records the key at once, also when the create fails after the work item exists. `deletingAfterwards` deletes them at the end, only in the scratch project, and records any it couldn't delete. A call that Jira should refuse goes through `expectRefusal`, which accepts only `notFound` or `failed`. A live test that answers one of the design's checks says which in its doc comment. `LiveHelperTests` checks these helpers over the stub; its five known issues are the issues it expects them to record.
 
 ## Docs
 
