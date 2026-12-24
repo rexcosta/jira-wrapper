@@ -1,6 +1,6 @@
 # jira-wrapper
 
-A Swift package that runs the [Atlassian CLI](https://developer.atlassian.com/cloud/acli/) (`acli`) for Jira Cloud. It has typed calls for the account, work items, comments, links and attachments, through `Jira()`, and a generic layer that runs any `acli` command, decodes its JSON, logs `acli` in and says what went wrong. The login stays with `acli`, which keeps the token: the package never sees it.
+A Swift package that runs the [Atlassian CLI](https://developer.atlassian.com/cloud/acli/) (`acli`) for Jira Cloud. It has typed calls for the account, work items, comments, links, attachments and projects, through `Jira()`, and a generic layer that runs any `acli` command, decodes its JSON, logs `acli` in and says what went wrong. The login stays with `acli`, which keeps the token: the package never sees it.
 
 The typed calls have generic names, in the `Tracker` namespace: `Tracker.WorkItem`, `Tracker.WorkItemsClient`, `Tracker.Error`, and so on. Each area is a small protocol, so an app can fake the one it uses.
 
@@ -17,7 +17,7 @@ The typed calls have generic names, in the `Tracker` namespace: `Tracker.WorkIte
 
 ### Typed calls
 
-`Jira()` gives one client per area: `account`, `workItems`, `comments`, `links` and `attachments`.
+`Jira()` gives one client per area: `account`, `workItems`, `comments`, `links`, `attachments` and `projects`.
 
 - **Account:** `isInstalled` looks for `acli` on the disk. `isAuthenticated` and `currentLogin` read `acli jira auth status`, which asks Jira. `currentLogin` is nil when no one is logged in. `logIn(site:)` logs in through the browser, and returns once the person accepts. `logOut` logs out the login in use, and does nothing when no one is logged in. It doesn't need an answer from Jira. `switchTo` makes another of `acli`'s logins the one in use. `acli` uses one login for the whole Mac, so a switch here switches the terminal's `acli` too.
 - **Work items:** `search(matching:)` takes a JQL query, and `search(filter:)` the ID of a saved filter. `assignedToMe` gives the work items assigned to you that aren't done, the most recently updated first. Lists give 30 items by default: pass `limit:` for more, and `Int.max` reads every one. `count(matching:)` counts without reading. `get`, `create`, `update`, `assign` and `transition` work on one work item.
@@ -30,6 +30,7 @@ The typed calls have generic names, in the `Tracker` namespace: `Tracker.WorkIte
 - **Comments:** `list(on:)` gives every comment on a work item, oldest first, and `limit:` cuts the list. When Jira gives only part of a busy work item's comments, fewer than the limit asks for, `list` throws instead of returning a short list. `add`, `update` and `delete` change them. A body is plain text, as a description is: `update` replaces the old body and its formatting. Who may see a comment is left to `jira.cli`.
 - **Links:** `list(on:)` gives a work item's links, each seen from that work item: its `direction`, the work item at the other end, and a `phrase` such as "blocks" or "is blocked by". `create(from:to:type:)` takes the name of a link type, read from `from`: with "Blocks", `from` blocks `to`. `types()` gives those names; `acli` gives nothing else about them.
 - **Attachments:** `list(on:)` gives a work item's files, and `delete` deletes one. A file's `url` opens on the site, with the person's login in the browser: `acli` can't upload or download files, and the package never has the token to do it.
+- **Projects:** `list` gives the projects the account can see, 30 by default. `recent` gives up to 20, the most recently viewed first. `get` reads one, and `workItemTypes(in:)` gives the types that `create` takes there.
 - **Errors:** every typed call throws a `Tracker.Error`, as a typed throw, so `catch` gets a `Tracker.Error`. Its `message` has words an app can show, and `isSetupProblem` says whether `acli` is missing or not logged in.
   - When Jira refuses a change, such as a status the workflow can't reach, the call throws Jira's reason, even though `acli` exits with 0.
   - A change counts as done only when `acli` says that it worked. When its answer can't be read, the call throws "Jira's answer could not be read, so the change may not have been made".
@@ -100,12 +101,12 @@ do {
 For anything the typed calls don't cover, use the generic layer, `jira.cli`:
 
 ```swift
-struct Project: Decodable {
-    var key: String
+struct Dashboard: Decodable {
+    var id: String
     var name: String
 }
 
-let recent: [Project] = try await jira.cli.json(["jira", "project", "list", "--recent"])
+let dashboards: [Dashboard] = try await jira.cli.json(["jira", "dashboard", "search"])
 ```
 
 ## Testing your own code

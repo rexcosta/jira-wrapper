@@ -1,0 +1,22 @@
+{
+  "archived": null,
+  "assigneeType": "UNASSIGNED",
+  "avatarUrls": {},
+  "description": "Main delivery project",
+  "id": "10000",
+  "isPrivate": false,
+  "issueTypes": [
+    { "description": "A small, distinct piece of work.", "hierarchyLevel": 0, "id": "10002", "name": "Task", "subtask": false },
+    { "description": "A problem or error.", "hierarchyLevel": 0, "id": "10001", "name": "Bug", "subtask": false },
+    { "description": "A feature, told from the person's side.", "hierarchyLevel": 0, "id": "10003", "name": "Story", "subtask": false },
+    { "description": "A collection of related work.", "hierarchyLevel": 1, "id": "10000", "name": "Epic", "subtask": false },
+    { "description": "A small piece of a task.", "hierarchyLevel": -1, "id": "10004", "name": "Subtask", "subtask": true }
+  ],
+  "key": "TEAM",
+  "lead": { "accountId": "5b10ac8d82e05b22cc7d4ef5", "active": true, "displayName": "Ben Ortiz" },
+  "name": "Team Project",
+  "projectTypeKey": "software",
+  "self": "https://api.atlassian.com/ex/jira/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/rest/api/3/project/10000",
+  "simplified": false,
+  "style": "classic"
+}

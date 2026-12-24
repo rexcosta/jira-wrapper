@@ -91,4 +91,9 @@ import Testing
         #expect(Tracker.Link(id: "90002", type: blocks, direction: .outward, other: "TEAM-9").phrase == "blocks")
         #expect(Tracker.Link(id: "90002", type: blocks, direction: .inward, other: "TEAM-9").phrase == "is blocked by")
     }
+
+    @Test func aProjectIsIdentifiedByItsKey() {
+        let project = Tracker.Project(key: "TEAM", name: "Team Project", type: "software", url: URL(string: "https://mysite.atlassian.net/browse/TEAM")!)
+        #expect(project.id == "TEAM")
+    }
 }
