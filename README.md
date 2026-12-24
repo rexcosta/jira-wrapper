@@ -158,4 +158,19 @@ The command runner, `CommandRunner` and `ProcessRunner`, is part of `JiraWrapper
 swift test
 ```
 
-If `swift test` says it requires Xcode, put `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` in front of it. The tests don't need `acli` or the network: a stub stands in for `acli`. Tests against a real Jira site come in a later version.
+If `swift test` says it requires Xcode, put `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` in front of it. The tests don't need `acli` or the network: a stub stands in for `acli`.
+
+### Live tests
+
+The live tests run the package against a real `acli` and Jira site. They run only when `JIRA_WRAPPER_LIVE_PROJECT` names a project, and they make work items there, change them and delete them. Use a scratch project that nobody else works in.
+
+```sh
+JIRA_WRAPPER_LIVE_PROJECT=SCRATCH swift test --filter LiveTests
+```
+
+- `acli` must be installed and logged in to the site: run `acli jira auth login --web` once in Terminal. The account needs permission to create and delete work items in the scratch project.
+- `JIRA_WRAPPER_LIVE_STATUS` names a status that a new work item can move to. It is "In Progress" by default.
+- `JIRA_WRAPPER_LIVE_SLOW=1` also runs a test that adds 101 comments to one work item. It takes a few minutes.
+- `JIRA_WRAPPER_LIVE_ATTACHMENTS` names a work item that has a file. The tests read its attachments and change nothing: `acli` can't upload a file to make one.
+- The tests delete their work items at the end, also when a test fails, and only in the scratch project. A work item they couldn't delete, or may have left behind, is named in the test's failure: delete it by hand. After a run that was stopped, look for work items whose summary starts with "jira-wrapper live test".
+- They also read the site's projects and link types, the project's boards and sprints, and the account's filters, and they run a filter search. To check that a change to something missing fails, they try a few changes on an ID that no site has, and print what `acli` said. They change nothing else.

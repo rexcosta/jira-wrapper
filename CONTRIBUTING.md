@@ -19,7 +19,7 @@ swift test
 
 If the tests don't compile with the Command Line Tools, use Xcode's toolchain: put `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` in front of the command.
 
-The tests don't need `acli` or the network: a stub stands in for `acli`. The live tests, which come in a later version, are the exception. They will run only when `JIRA_WRAPPER_LIVE_PROJECT` names a scratch project, and they create, change and delete work items there.
+The tests don't need `acli` or the network: a stub stands in for `acli`. The live tests are the exception. They run only when `JIRA_WRAPPER_LIVE_PROJECT` names a scratch project, and they create, change and delete work items there. The README's "Live tests" says how to run them.
 
 ## Code
 
