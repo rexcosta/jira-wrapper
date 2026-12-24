@@ -4,7 +4,7 @@ A Swift package that runs the [Atlassian CLI](https://developer.atlassian.com/cl
 
 The typed calls have generic names, in the `Tracker` namespace: `Tracker.WorkItem`, `Tracker.WorkItemsClient`, `Tracker.Error`, and so on. Each area is a small protocol, so an app can fake the one it uses.
 
-**Status:** nothing here has run against a real `acli` yet. The commands, and the shapes of `acli`'s answers, come from its help text and from output that other projects captured. Version 1.0.0 comes after tests against a real Jira site.
+**Status:** nothing here has run against a real `acli` yet. The commands, and the shapes of `acli`'s answers, come from its help text and from output that other projects captured. So version 1.0.0 may need fixes when it meets a real Jira site. The [live tests](#live-tests) check it against one.
 
 ## Requirements
 
@@ -142,13 +142,11 @@ To test against `acli`'s exact output instead, make a `JiraCLI` with a `CommandR
 Add the package to your `Package.swift`:
 
 ```swift
-dependencies: [.package(url: "https://github.com/rexcosta/jira-wrapper", branch: "main")],
+dependencies: [.package(url: "https://github.com/rexcosta/jira-wrapper", from: "1.0.0")],
 targets: [
     .target(name: "YourTarget", dependencies: [.product(name: "JiraWrapper", package: "jira-wrapper")]),
 ]
 ```
-
-Follow `main` until version 1.0.0.
 
 The command runner, `CommandRunner` and `ProcessRunner`, is part of `JiraWrapper`. An app that also uses gh-wrapper, which has the same runner in its `CommandRunning` product, writes `JiraWrapper.CommandRunner` where it names the type.
 
