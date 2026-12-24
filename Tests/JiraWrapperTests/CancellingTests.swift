@@ -9,6 +9,7 @@ import Testing
         "account.isAuthenticated", "account.currentLogin", "account.logOut", "workItems.search", "workItems.get", "workItems.count",
         "workItems.create", "workItems.update", "workItems.assign", "workItems.transition",
         "comments.list", "comments.add", "comments.update", "comments.delete",
+        "links.list", "links.create", "links.delete", "links.types",
     ])
     func aCancelledTaskThrowsCancelled(call: String) async {
         let acli = StubACLI()
@@ -31,6 +32,10 @@ import Testing
             case "comments.add": try await jira.comments.add(to: "TEAM-7", body: "Hi")
             case "comments.update": try await jira.comments.update("20001", on: "TEAM-7", body: "Hi")
             case "comments.delete": try await jira.comments.delete("20001", on: "TEAM-7")
+            case "links.list": _ = try await jira.links.list(on: "TEAM-7")
+            case "links.create": try await jira.links.create(from: "TEAM-7", to: "TEAM-9", type: "Blocks")
+            case "links.delete": try await jira.links.delete("90002")
+            case "links.types": _ = try await jira.links.types()
             default: Issue.record("no such call: \(call)")
             }
         }

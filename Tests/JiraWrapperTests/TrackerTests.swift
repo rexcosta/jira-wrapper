@@ -84,3 +84,11 @@ import Testing
         await #expect(throws: Tracker.Error.loggedOut) { try await withTrackerErrors { throw JiraError.loggedOut } }
     }
 }
+
+@Suite struct ModelTests {
+    @Test func aLinkReadsAsItsDirectionSays() {
+        let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
+        #expect(Tracker.Link(id: "90002", type: blocks, direction: .outward, other: "TEAM-9").phrase == "blocks")
+        #expect(Tracker.Link(id: "90002", type: blocks, direction: .inward, other: "TEAM-9").phrase == "is blocked by")
+    }
+}

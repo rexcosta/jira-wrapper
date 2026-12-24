@@ -65,6 +65,18 @@ private struct FakeComments: Tracker.CommentsClient {
     func delete(_ id: Tracker.Comment.ID, on workItem: Tracker.WorkItemKey) async throws(Tracker.Error) {}
 }
 
+private struct FakeLinks: Tracker.LinksClient {
+    var link: Tracker.Link
+
+    func list(on workItem: Tracker.WorkItemKey) async throws(Tracker.Error) -> [Tracker.Link] { [link] }
+
+    func create(from: Tracker.WorkItemKey, to: Tracker.WorkItemKey, type: String) async throws(Tracker.Error) {}
+
+    func delete(_ id: Tracker.Link.ID) async throws(Tracker.Error) {}
+
+    func types() async throws(Tracker.Error) -> [String] { [link.type.name] }
+}
+
 /// Uses the package as another project would: through its public API, from the main actor.
 @MainActor @Suite struct MainActorUseTests {
     private let item = Tracker.WorkItem(
@@ -97,6 +109,8 @@ private struct FakeComments: Tracker.CommentsClient {
         #expect(filter.query == nil && filter.isFavourite == nil)
         let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: user, body: "Looks good", createdAt: .now, updatedAt: .now)
         #expect(comment.workItem == "TEAM-7")
+        let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
+        #expect(Tracker.Link(id: "90002", type: blocks, direction: .inward, other: "TEAM-6").phrase == "is blocked by")
     }
 
     @Test func anAppCanStandInForWorkItems() async throws {
@@ -116,6 +130,10 @@ private struct FakeComments: Tracker.CommentsClient {
         let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: nil, body: "Looks good", createdAt: .now, updatedAt: .now)
         let comments: any Tracker.CommentsClient = FakeComments(comment: comment)
         #expect(try await comments.list(on: "TEAM-7") == [comment])
+
+        let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
+        let links: any Tracker.LinksClient = FakeLinks(link: Tracker.Link(id: "90002", type: blocks, direction: .outward, other: "TEAM-9"))
+        #expect(try await links.types() == ["Blocks"])
     }
 
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {

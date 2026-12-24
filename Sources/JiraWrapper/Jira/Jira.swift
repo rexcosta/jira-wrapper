@@ -4,6 +4,7 @@ public struct Jira: Sendable {
     public let account: any Tracker.AccountClient
     public let workItems: any Tracker.WorkItemsClient
     public let comments: any Tracker.CommentsClient
+    public let links: any Tracker.LinksClient
     /// The generic layer, for anything the typed calls don't cover.
     public let cli: JiraCLI
 
@@ -18,5 +19,6 @@ public struct Jira: Sendable {
         account = JiraAccount(cli: cli)
         workItems = JiraWorkItems(cli: cli)
         comments = JiraComments(cli: cli)
+        links = JiraLinks(cli: cli)
     }
 }
