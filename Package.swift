@@ -8,6 +8,6 @@ let package = Package(
     dependencies: [.package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3")],
     targets: [
         .target(name: "JiraWrapper", dependencies: [.product(name: "Subprocess", package: "swift-subprocess")]),
-        .testTarget(name: "JiraWrapperTests", dependencies: ["JiraWrapper"]),
+        .testTarget(name: "JiraWrapperTests", dependencies: ["JiraWrapper"], resources: [.copy("Fixtures")]),
     ]
 )

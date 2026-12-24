@@ -178,9 +178,24 @@ public struct JiraCLI: Sendable {
         return messages.first(where: { !$0.isEmpty }) ?? "Jira refused the change"
     }
 
-    /// The lines of `text` that aren't blank, without the spaces around them.
+    /// Whether what a change printed with `--json` says that it worked: `successCount` is 1 or more, or a result's
+    /// status is "SUCCESS". No answer, an answer with text after it, or a status this reader doesn't know doesn't count
+    /// as done.
+    static func confirmsChange(_ output: Data) -> Bool {
+        let json = jsonPart(of: output)
+        guard json.first == UInt8(ascii: "{"), let answer = try? JSONDecoder().decode(ChangeResults.self, from: json) else {
+            return false
+        }
+        return (answer.successCount ?? 0) >= 1 || (answer.results ?? []).contains { $0.status?.uppercased() == "SUCCESS" }
+    }
+
+    /// The lines of `text` that aren't blank, without the spaces around them. Only "\n" ends a line: Go's JSON encoder
+    /// leaves other line breaks, such as U+0085, inside strings, so a work item's text could otherwise start a line
+    /// that looks like a failure.
     private static func lines(of text: String) -> [String] {
-        text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        text.split(whereSeparator: { $0 == "\n" || $0 == "\r\n" })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     /// A line without acli's mark of a failure: "✗ Error: ", "✗ Failure: " or "✗ ".
