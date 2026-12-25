@@ -246,6 +246,25 @@ private struct FakeFilters: Tracker.FiltersClient {
         #expect(try await filters.mine() == [filter])
     }
 
+    /// The README's example: the calls that find the comments that mention a person fit together.
+    @Test func anAppFindsTheCommentsThatMentionThePerson() async throws {
+        let ann = #"{"accountId":"712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60","displayName":"Ann Lee"}"#
+        let acli = StubACLI()
+        acli.answers = [
+            .output(#"[{"key":"TEAM-1","fields":{"summary":"s","creator":\#(ann)}}]"#), .fixture("search"), .fixture("view-comments"),
+            .output(#"{"key":"TEAM-9","fields":{"comment":{"comments":[],"maxResults":0,"total":0,"startAt":0}}}"#),
+        ]
+        let jira = Jira(cli: acli.cli)
+        let me = try #require(try await jira.account.currentUser())
+        var found: [Tracker.Comment.ID] = []
+        for item in try await jira.workItems.search(mentioning: me.id) {
+            for comment in try await jira.comments.list(on: item.key, limit: 100) where comment.mentions.contains(me.id) {
+                found.append(comment.id)
+            }
+        }
+        #expect(found == ["20002"])
+    }
+
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {
         let acli = StubACLI()
         acli.answer = { CommandResult(exitCode: 0, stdout: Data("[]".utf8)) }

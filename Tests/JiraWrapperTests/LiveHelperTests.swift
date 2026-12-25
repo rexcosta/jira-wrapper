@@ -97,6 +97,17 @@ import Testing
         } matching: { Self.says("should have refused it")($0) }
     }
 
+    /// The package can't write a mention, so the live tests send the document themselves.
+    @Test func aMentionIsSentAsADocument() async throws {
+        let acli = StubACLI()
+        try await live(acli).mention("abc", on: "TEAM-7")
+        #expect(acli.commands == [.jira(
+            "workitem", "comment", "create", "--key", "TEAM-7", "--body",
+            #"{"content":[{"content":[{"attrs":{"id":"abc"},"type":"mention"}],"type":"paragraph"}],"type":"doc","version":1}"#,
+            "--json"
+        )])
+    }
+
     @Test func aProjectWithTaskGetsTask() async {
         let acli = StubACLI()
         acli.answers = [.fixture("project")]

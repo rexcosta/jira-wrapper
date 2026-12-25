@@ -114,6 +114,36 @@ struct LiveTests {
         }
     }
 
+    /// The 1.1.0 design's checks 1, 2 and 4: Jira's search finds the work item by the account ID in its comment, acli passes
+    /// that ID on, and `currentUser` is the person who is logged in. No one else is mentioned, so no one else is notified.
+    @Test func aMentionIsReadAndFound() async throws {
+        try await deletingAfterwards { made in
+            // They created this work item, so there is one to read, once Jira's search has it.
+            let item = try await create(made, assignee: .me)
+            var person: Tracker.User?
+            _ = try await searchSoon {
+                person = try await jira.account.currentUser()
+                return person != nil
+            }
+            let me = try #require(person, "currentUser found no work item, not even the one this test made")
+            #expect(me.id == item.assignee?.id)
+
+            try await mention(me.id, on: item.key)
+            #expect(try await jira.comments.list(on: item.key).map(\.mentions) == [[me.id]])
+            #expect(try await searchSoon { try await jira.workItems.search(mentioning: me.id).contains { $0.key == item.key } })
+
+            // Jira may split an ID at its ":". A comment with only a part of the ID doesn't mention the person.
+            let part = me.id.prefix { $0 != ":" }
+            if part != me.id {
+                let other = try await create(made, "\(Self.summaryPrefix), a part of an account ID")
+                try await jira.comments.add(to: other.key, body: "Only \(part)")
+                let query = "key = \(other.key) AND comment ~ \"\(part)\""
+                #expect(try await searchSoon { try await jira.workItems.count(matching: query) == 1 })
+                #expect(try await !jira.workItems.search(mentioning: me.id).contains { $0.key == other.key })
+            }
+        }
+    }
+
     /// Check 2: which end of a link is which. If this fails, `create(from:to:type:)` has `--in` and `--out` the wrong way
     /// round. Check 15, partly: link create and delete, which print no JSON, work.
     @Test func linksReadTheSameFromBothEnds() async throws {
@@ -244,6 +274,12 @@ struct LiveTests {
             }
             throw error
         }
+    }
+
+    /// Adds a comment that only mentions this person. The package can't write a mention, so this sends the document itself.
+    func mention(_ id: Tracker.User.ID, on key: Tracker.WorkItemKey) async throws {
+        let document = #"{"content":[{"content":[{"attrs":{"id":"\#(id)"},"type":"mention"}],"type":"paragraph"}],"type":"doc","version":1}"#
+        _ = try await jira.cli.run(["jira", "workitem", "comment", "create", "--key", key.description, "--body", document, "--json"])
     }
 
     /// Runs `body`, then deletes every work item it added to `made`, whatever happened, and only then rethrows.
