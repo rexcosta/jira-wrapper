@@ -15,7 +15,8 @@ import Testing
             updatedAt: Date(timeIntervalSince1970: 1_796_117_400)
         ),
         Tracker.Comment(
-            id: "20002", workItem: "TEAM-7", author: nil, body: "Fixed in @Ann Lee", createdAt: Date(timeIntervalSince1970: 1_796_216_710.25),
+            id: "20002", workItem: "TEAM-7", author: nil, body: "Fixed in @Ann Lee",
+            mentions: ["712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60"], createdAt: Date(timeIntervalSince1970: 1_796_216_710.25),
             updatedAt: Date(timeIntervalSince1970: 1_796_281_200)
         ),
         Tracker.Comment(
@@ -74,6 +75,40 @@ import Testing
     private static let oneOf250Comments = #"""
         {"key":"TEAM-7","fields":{"comment":{"comments":[{"id":"20001","body":"Hi","created":"2026-12-01T09:30:00.000+0000","updated":"2026-12-01T09:30:00.000+0000"}],"maxResults":1,"total":250,"startAt":0}}}
         """#
+
+    /// The answer of `view` with one comment, whose `body` field is this JSON. Without it, the comment has no body.
+    private static func oneComment(body: String?) -> String {
+        let field = body.map { #""body":\#($0),"# } ?? ""
+        return #"{"key":"TEAM-7","fields":{"comment":{"comments":[{"id":"20001",\#(field)"created":"2026-12-01T09:30:00.000+0000","updated":"2026-12-01T09:30:00.000+0000"}],"maxResults":1,"total":1,"startAt":0}}}"#
+    }
+
+    @Test func aPersonMentionedTwiceCountsOnce() async throws {
+        let acli = StubACLI()
+        func mention(_ id: String) -> String { #"{"type":"mention","attrs":{"id":"\#(id)"}}"# }
+        let people = ["5b10ac8d82e05b22cc7d4ef5", "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60", "5b10ac8d82e05b22cc7d4ef5"]
+        let paragraph = #"{"type":"paragraph","content":[\#(people.map(mention).joined(separator: ","))]}"#
+        acli.answers = [.output(Self.oneComment(body: #"{"type":"doc","version":1,"content":[\#(paragraph)]}"#))]
+        #expect(try await acli.jira.comments.list(on: "TEAM-7").map(\.mentions)
+            == [["5b10ac8d82e05b22cc7d4ef5", "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60"]])
+    }
+
+    @Test func aPlainTextBodyKeepsItsMentions() async throws {
+        let acli = StubACLI()
+        let body = "Ask [~accountid:5b10ac8d82e05b22cc7d4ef5] or [~accountid:712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60], not [~accountid:5b10ac8d82e05b22cc7d4ef5]"
+        acli.answers = [.output(Self.oneComment(body: #""\#(body)""#))]
+        let comment = try #require(try await acli.jira.comments.list(on: "TEAM-7").first)
+        #expect(comment.body == body)
+        #expect(comment.mentions == ["5b10ac8d82e05b22cc7d4ef5", "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60"])
+    }
+
+    @Test(arguments: [nil, "null"])
+    func aCommentWithoutABodyMentionsNoOne(body: String?) async throws {
+        let acli = StubACLI()
+        acli.answers = [.output(Self.oneComment(body: body))]
+        let comment = try #require(try await acli.jira.comments.list(on: "TEAM-7").first)
+        #expect(comment.body == "")
+        #expect(comment.mentions.isEmpty)
+    }
 
     @Test func anAnswerWithoutCommentsCannotBeRead() async {
         let acli = StubACLI()

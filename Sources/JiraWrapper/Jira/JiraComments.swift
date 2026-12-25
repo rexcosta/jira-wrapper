@@ -19,7 +19,7 @@ struct JiraComments: Tracker.CommentsClient {
             return page.comments.prefix(limit).map { answer in
                 Tracker.Comment(
                     id: answer.id, workItem: workItem, author: answer.author?.user, body: answer.body?.text ?? "",
-                    createdAt: answer.created, updatedAt: answer.updated
+                    mentions: answer.body?.mentions ?? [], createdAt: answer.created, updatedAt: answer.updated
                 )
             }
         }

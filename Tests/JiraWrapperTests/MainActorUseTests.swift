@@ -163,7 +163,11 @@ private struct FakeFilters: Tracker.FiltersClient {
         )
         #expect(filter.query == nil && filter.isFavourite == nil)
         let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: user, body: "Looks good", createdAt: .now, updatedAt: .now)
-        #expect(comment.workItem == "TEAM-7")
+        #expect(comment.workItem == "TEAM-7" && comment.mentions.isEmpty)
+        let mention = Tracker.Comment(
+            id: "20002", workItem: "TEAM-7", author: nil, body: "@Ben Ortiz", mentions: [user.id], createdAt: .now, updatedAt: .now
+        )
+        #expect(mention.mentions == ["5b10ac8d82e05b22cc7d4ef5"])
         let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
         #expect(Tracker.Link(id: "90002", type: blocks, direction: .inward, other: "TEAM-6").phrase == "is blocked by")
         let attachment = Tracker.Attachment(

@@ -10,14 +10,20 @@ extension Tracker {
         public let author: User?
         /// The text, without its formatting.
         public let body: String
+        /// The account IDs of the people the comment mentions, each once, in the order it names them. Two people can
+        /// share a name, and a name can change, so compare these and not the names in `body`.
+        public let mentions: [User.ID]
         public let createdAt: Date
         public let updatedAt: Date
 
-        public init(id: String, workItem: WorkItemKey, author: User?, body: String, createdAt: Date, updatedAt: Date) {
+        public init(
+            id: String, workItem: WorkItemKey, author: User?, body: String, mentions: [User.ID] = [], createdAt: Date, updatedAt: Date
+        ) {
             self.id = id
             self.workItem = workItem
             self.author = author
             self.body = body
+            self.mentions = mentions
             self.createdAt = createdAt
             self.updatedAt = updatedAt
         }
