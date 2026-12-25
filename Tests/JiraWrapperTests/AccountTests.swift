@@ -68,6 +68,7 @@ import Testing
         try await acli.jira.account.switchTo(Tracker.Login(site: "other.atlassian.net", email: "ann@example.com"))
         #expect(acli.commands == [.jira("auth", "switch", "--site", "other.atlassian.net", "--email", "ann@example.com")])
     }
+
     // MARK: The person
 
     private static let ann = #"{"accountId":"712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60","displayName":"Ann Lee","emailAddress":"ann@example.com"}"#
@@ -105,6 +106,18 @@ import Testing
         acli.answer = { .output("[]") }
         #expect(try await acli.jira.account.currentUser() == nil)
         #expect(acli.calls == [search("creator"), search("assignee")])
+    }
+
+    /// Jira found a work item of theirs, so nil, which says that there is none, would be wrong.
+    @Test(arguments: [
+        [#"[{"key":"TEAM-7","fields":{"summary":"s"}}]"#, "[]"], ["[]", #"[{"key":"TEAM-9","fields":{"summary":"s","assignee":null}}]"#],
+    ])
+    func aWorkItemThatNamesNoOneIsAnError(answers: [String]) async {
+        let acli = StubACLI()
+        acli.answers = answers.map { .output($0) }
+        await #expect(throws: Tracker.Error.failed("Jira sent an answer this app cannot read")) {
+            try await acli.jira.account.currentUser()
+        }
     }
 
     /// nil would say that the person has no work items.
