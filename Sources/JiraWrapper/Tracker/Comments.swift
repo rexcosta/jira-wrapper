@@ -33,7 +33,8 @@ extension Tracker {
 extension Tracker {
     /// The comments on work items. Bodies are plain text: formatting, and who may see a comment, are left to `JiraCLI`.
     public protocol CommentsClient: Sendable {
-        /// Oldest first. A `limit` of `Int.max` reads every one.
+        /// The newest `limit` comments, oldest first. A `limit` of `Int.max` asks for every one. Jira sends at most the
+        /// newest 100 of a work item: when it has more, a higher limit throws `failed` rather than give a part.
         func list(on workItem: WorkItemKey, limit: Int) async throws(Error) -> [Comment]
 
         /// `body` is plain text: its line breaks are kept.
@@ -48,7 +49,8 @@ extension Tracker {
 
 // The default: every comment.
 extension Tracker.CommentsClient {
-    /// Every comment, oldest first.
+    /// Every comment, oldest first. Throws `failed` when the work item has more than the 100 that Jira sends: a `limit` of
+    /// 100 gives those.
     public func list(on workItem: Tracker.WorkItemKey) async throws(Tracker.Error) -> [Tracker.Comment] {
         try await list(on: workItem, limit: .max)
     }

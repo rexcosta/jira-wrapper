@@ -193,18 +193,20 @@ struct LiveTests {
         #expect(attachments.allSatisfy { $0.url.host() == site })
     }
 
-    /// Check 3: whether `view --fields comment` gives every comment when there are more than 100. When it doesn't,
-    /// `list` throws "Jira gave only N of the 101 comments".
+    /// Check 3: `view --fields comment` gives only the newest 100 comments, oldest first. So `list` throws when it is asked
+    /// for all 101, and a limit of 100 gives every one but the first.
     @Test(.enabled(if: liveSlow, "Set JIRA_WRAPPER_LIVE_SLOW=1: this test adds 101 comments"))
-    func manyCommentsAllComeBack() async throws {
+    func onlyTheNewest100CommentsComeBack() async throws {
         try await deletingAfterwards { made in
             let item = try await create(made)
             for number in 1...101 {
                 try await jira.comments.add(to: item.key, body: "Comment \(number)")
             }
-            let comments = try await jira.comments.list(on: item.key)
-            #expect(comments.count == 101)
-            #expect(comments.first?.body == "Comment 1")
+            await #expect(throws: Tracker.Error.failed("Jira gave only 100 of the 101 comments on \(item.key)")) {
+                try await jira.comments.list(on: item.key)
+            }
+            let newest = try await jira.comments.list(on: item.key, limit: 100)
+            #expect(newest.map(\.body) == (2...101).map { "Comment \($0)" })
         }
     }
 

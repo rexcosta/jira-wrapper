@@ -43,10 +43,10 @@ import Testing
         #expect(acli.calls == [view])  // A comment has no URL: no `auth status`.
     }
 
-    @Test func listIsCutToTheLimit() async throws {
+    @Test func theLimitKeepsTheNewestComments() async throws {
         let acli = StubACLI()
         acli.answers = [.fixture("view-comments")]
-        #expect(try await acli.jira.comments.list(on: "TEAM-7", limit: 2) == Array(comments.prefix(2)))
+        #expect(try await acli.jira.comments.list(on: "TEAM-7", limit: 2) == Array(comments.suffix(2)))
     }
 
     @Test(arguments: [0, -1])
@@ -59,22 +59,34 @@ import Testing
     /// `view` may hold only part of a busy work item's comments. Fewer than the limit asks for is an error, not a short list.
     @Test func aPartOfTheCommentsIsAnError() async {
         let acli = StubACLI()
-        acli.answer = { .output(Self.oneOf250Comments) }
-        await #expect(throws: Tracker.Error.failed("Jira gave only 1 of the 250 comments on TEAM-7")) {
+        acli.answer = { .output(Self.newest3Of250Comments) }
+        await #expect(throws: Tracker.Error.failed("Jira gave only 3 of the 250 comments on TEAM-7")) {
             try await acli.jira.comments.list(on: "TEAM-7")
         }
     }
 
-    @Test func aPartOfTheCommentsIsEnoughForASmallerLimit() async throws {
+    @Test func aLimitAboveWhatJiraSentIsAnError() async {
         let acli = StubACLI()
-        acli.answer = { .output(Self.oneOf250Comments) }
-        #expect(try await acli.jira.comments.list(on: "TEAM-7", limit: 1).map(\.id) == ["20001"])
+        acli.answer = { .output(Self.newest3Of250Comments) }
+        await #expect(throws: Tracker.Error.failed("Jira gave only 3 of the 250 comments on TEAM-7")) {
+            try await acli.jira.comments.list(on: "TEAM-7", limit: 4)
+        }
     }
 
-    /// A work item with 250 comments, of which `view` holds the first.
-    private static let oneOf250Comments = #"""
-        {"key":"TEAM-7","fields":{"comment":{"comments":[{"id":"20001","body":"Hi","created":"2026-12-01T09:30:00.000+0000","updated":"2026-12-01T09:30:00.000+0000"}],"maxResults":1,"total":250,"startAt":0}}}
-        """#
+    @Test(arguments: [(2, ["20249", "20250"]), (3, ["20248", "20249", "20250"])])
+    func aPartOfTheCommentsIsEnoughForItsOwnNumber(limit: Int, ids: [String]) async throws {
+        let acli = StubACLI()
+        acli.answer = { .output(Self.newest3Of250Comments) }
+        #expect(try await acli.jira.comments.list(on: "TEAM-7", limit: limit).map(\.id) == ids)
+    }
+
+    /// A work item with 250 comments, of which `view` holds the newest three, the oldest of them first.
+    private static let newest3Of250Comments: String = {
+        let comments = (20248...20250).map { id in
+            #"{"id":"\#(id)","body":"Hi","created":"2026-12-01T09:30:00.000+0000","updated":"2026-12-01T09:30:00.000+0000"}"#
+        }
+        return #"{"key":"TEAM-7","fields":{"comment":{"comments":[\#(comments.joined(separator: ","))],"maxResults":3,"total":250,"startAt":0}}}"#
+    }()
 
     /// The answer of `view` with one comment, whose `body` field is this JSON. Without it, the comment has no body.
     private static func oneComment(body: String?) -> String {
