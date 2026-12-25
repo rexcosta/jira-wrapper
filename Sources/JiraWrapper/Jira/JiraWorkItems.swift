@@ -20,6 +20,13 @@ struct JiraWorkItems: Tracker.WorkItemsClient {
         try await list(["--filter", try Checked.id(filter)], limit: limit)
     }
 
+    func search(mentioning user: Tracker.User.ID, limit: Int) async throws(Tracker.Error) -> [Tracker.WorkItem] {
+        // In the text that Jira searches, a mention is "[~accountid:ID]". So the ID finds it, for any person: Jira
+        // doesn't support `currentUser()` in a text search.
+        let id = try Checked.account(user)
+        return try await search(matching: "comment ~ \"\(id)\" ORDER BY updated DESC", limit: limit)
+    }
+
     func count(matching query: String) async throws(Tracker.Error) -> Int {
         try await withTrackerErrors {
             let output = try await cli.read(["jira", "workitem", "search", "--jql", query, "--count"])

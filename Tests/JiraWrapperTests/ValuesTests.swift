@@ -18,4 +18,17 @@ import Testing
     func aNumberIDBelowOneIsNotFound(id: Int) {
         #expect(throws: Tracker.Error.notFound) { try Checked.id(id) }
     }
+
+    @Test(arguments: [
+        "5b10ac8d82e05b22cc7d4ef5", "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60", "qm:7ba3c1f5-0d1e-4f2a-9b3c-5d6e7f8a9b0c:12", "a_b",
+    ])
+    func anAccountIDIsLettersDigitsAndMarks(id: String) throws {
+        #expect(try Checked.account(id) == id)
+    }
+
+    /// An account ID goes into a query between double quotes: one of its own would end it early.
+    @Test(arguments: ["", "a b", "a\"b", "a\\b", "a*", "ann@example.com", "é", "１２"])
+    func anAccountIDInAnotherFormIsNotFound(id: String) {
+        #expect(throws: Tracker.Error.notFound) { try Checked.account(id) }
+    }
 }

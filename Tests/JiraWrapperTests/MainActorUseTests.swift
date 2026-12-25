@@ -200,6 +200,14 @@ private struct FakeFilters: Tracker.FiltersClient {
         #expect(try await account.currentLogin() == nil)
     }
 
+    /// The fakes above don't have the calls that came after 1.0.0. They still compile, and a call says what is missing.
+    @Test func aCallAddedLaterIsNotSupportedByAnAppsFake() async {
+        let workItems: any Tracker.WorkItemsClient = FakeWorkItems(item: item)
+        await #expect(throws: Tracker.Error.notSupported("search(mentioning:limit:)")) {
+            try await workItems.search(mentioning: "5b10ac8d82e05b22cc7d4ef5")
+        }
+    }
+
     /// Each area's short calls, the overloads with defaults, work through an app's fakes.
     @Test func anAppCanStandInForEveryArea() async throws {
         let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: nil, body: "Looks good", createdAt: .now, updatedAt: .now)
