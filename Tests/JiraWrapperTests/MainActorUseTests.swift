@@ -206,6 +206,8 @@ private struct FakeFilters: Tracker.FiltersClient {
         await #expect(throws: Tracker.Error.notSupported("search(mentioning:limit:)")) {
             try await workItems.search(mentioning: "5b10ac8d82e05b22cc7d4ef5")
         }
+        let account: any Tracker.AccountClient = FakeAccount()
+        await #expect(throws: Tracker.Error.notSupported("currentUser()")) { try await account.currentUser() }
     }
 
     /// Each area's short calls, the overloads with defaults, work through an app's fakes.
