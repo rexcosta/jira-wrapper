@@ -6,7 +6,8 @@ import Testing
 /// error themselves (isAuthenticated, currentLogin, logOut) are where a cancellation could get lost.
 @Suite struct CancellingTests {
     @Test(arguments: [
-        "account.isAuthenticated", "account.currentLogin", "account.logOut", "workItems.search", "workItems.get", "workItems.count",
+        "account.isAuthenticated", "account.currentLogin", "account.currentUser", "account.logOut",
+        "workItems.search", "workItems.search(mentioning:)", "workItems.get", "workItems.count",
         "workItems.create", "workItems.update", "workItems.assign", "workItems.transition",
         "comments.list", "comments.add", "comments.update", "comments.delete",
         "links.list", "links.create", "links.delete", "links.types",
@@ -24,8 +25,10 @@ import Testing
             switch call {
             case "account.isAuthenticated": _ = try await jira.account.isAuthenticated()
             case "account.currentLogin": _ = try await jira.account.currentLogin()
+            case "account.currentUser": _ = try await jira.account.currentUser()
             case "account.logOut": try await jira.account.logOut()
             case "workItems.search": _ = try await jira.workItems.search(matching: "project = TEAM")
+            case "workItems.search(mentioning:)": _ = try await jira.workItems.search(mentioning: "5b10ac8d82e05b22cc7d4ef5")
             case "workItems.get": _ = try await jira.workItems.get("TEAM-7")
             case "workItems.count": _ = try await jira.workItems.count(matching: "project = TEAM")
             case "workItems.create": _ = try await jira.workItems.create(in: "TEAM", type: "Task", summary: "Write it")

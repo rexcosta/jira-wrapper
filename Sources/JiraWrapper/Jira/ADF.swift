@@ -23,15 +23,18 @@ enum ADF {
 
     /// The attributes that reading uses. An attribute of another type is ignored, and is never a decoding error.
     struct Attributes: Decodable, Sendable {
+        /// For a mention, the account ID of the person.
+        var id: String?
         var text: String?
         var url: String?
         var shortName: String?
         var order: Int?
 
-        private enum CodingKeys: String, CodingKey { case text, url, shortName, order }
+        private enum CodingKeys: String, CodingKey { case id, text, url, shortName, order }
 
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try? container.decodeIfPresent(String.self, forKey: .id)
             text = try? container.decodeIfPresent(String.self, forKey: .text)
             url = try? container.decodeIfPresent(String.self, forKey: .url)
             shortName = try? container.decodeIfPresent(String.self, forKey: .shortName)
@@ -44,6 +47,14 @@ enum ADF {
     /// The text of a document, without its formatting. Blocks are separated by a blank line.
     static func text(from document: Node) -> String {
         blocks(of: document.content ?? []).joined(separator: "\n\n")
+    }
+
+    /// The account ID of each mention in a document, in order, however deep it is. The same person can come more than
+    /// once. ADF requires the ID: a mention without one is left out.
+    static func mentions(in document: Node) -> [String] {
+        var ids: [String] = []
+        if document.type == "mention", let id = document.attrs?.id, !id.isEmpty { ids.append(id) }
+        return ids + (document.content ?? []).flatMap(mentions)
     }
 
     /// The nodes that are read inline, in a paragraph's line of text.

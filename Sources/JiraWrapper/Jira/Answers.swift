@@ -51,6 +51,16 @@ struct WorkItemAnswer: Decodable {
             case .text(let text): text
             }
         }
+
+        /// The account IDs it mentions, each once, in order. Plain text has a mention as "[~accountid:ID]".
+        var mentions: [String] {
+            let ids = switch self {
+            case .document(let document): ADF.mentions(in: document)
+            case .text(let text): text.matches(of: /\[~accountid:([^\]\s]+)\]/).map { String($0.1) }
+            }
+            var seen: Set<String> = []
+            return ids.filter { seen.insert($0).inserted }
+        }
     }
 
     struct Named: Decodable {

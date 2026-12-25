@@ -8,6 +8,11 @@ import Testing
         ADF.text(from: try JSONDecoder().decode(ADF.Node.self, from: Data(json.utf8)))
     }
 
+    /// The account IDs that an ADF document mentions.
+    private func mentions(_ json: String) throws -> [String] {
+        ADF.mentions(in: try JSONDecoder().decode(ADF.Node.self, from: Data(json.utf8)))
+    }
+
     /// A paragraph with this text, as JSON.
     private func paragraph(_ text: String) -> String {
         #"{"type":"paragraph","content":[{"type":"text","text":"\#(text)"}]}"#
@@ -111,6 +116,31 @@ import Testing
               {"type":"mention","attrs":{"id":"x","text":42}},{"type":"text","text":" hi"}]}]}
             """#
         #expect(try read(json) == " hi")
+    }
+
+    @Test func mentionsAreReadWhereverTheyAre() throws {
+        func paragraph(mentioning attributes: String) -> String {
+            #"{"type":"paragraph","content":[{"type":"mention","attrs":\#(attributes)}]}"#
+        }
+        let list = item(paragraph(mentioning: #"{"id":"712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60"}"#))
+        let cell = #"{"type":"tableCell","content":[\#(paragraph(mentioning: #"{"id":"c","text":"@Cy"}"#))]}"#
+        let ben = paragraph(mentioning: #"{"id":"5b10ac8d82e05b22cc7d4ef5","text":"@Ben Ortiz"}"#)
+        let json = #"""
+            {"type":"doc","version":1,"content":[
+              \#(ben),
+              {"type":"bulletList","content":[\#(list)]},
+              {"type":"table","content":[{"type":"tableRow","content":[\#(cell)]}]},
+              {"type":"futureBlock","content":[\#(ben)]}]}
+            """#
+        #expect(try mentions(json) == [
+            "5b10ac8d82e05b22cc7d4ef5", "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60", "c", "5b10ac8d82e05b22cc7d4ef5",
+        ])
+    }
+
+    @Test(arguments: ["{}", #"{"text":"@Ann Lee"}"#, #"{"id":""}"#, #"{"id":42}"#])
+    func aMentionWithoutAnIDIsLeftOut(attributes: String) throws {
+        let json = #"{"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"mention","attrs":\#(attributes)}]}]}"#
+        #expect(try mentions(json).isEmpty)
     }
 
     @Test func textBecomesAParagraphPerBlockAndAHardBreakPerLine() {

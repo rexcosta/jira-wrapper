@@ -11,15 +11,15 @@ struct JiraComments: Tracker.CommentsClient {
         return try await withTrackerErrors {
             let output = try await cli.read(["jira", "workitem", "view", key, "--fields", "comment", "--json"])
             let page = try JiraCLI.decode(CommentsAnswer.self, from: output).fields.comment
-            // `view` may hold only part of a busy work item's comments. Fewer than the limit asks for is an error, not a
+            // Of a busy work item, `view` holds only the newest comments. Fewer than the limit asks for is an error, not a
             // short list.
             if let total = page.total, total > page.comments.count, limit > page.comments.count {
                 throw JiraError.failed("Jira gave only \(page.comments.count) of the \(total) comments on \(key)")
             }
-            return page.comments.prefix(limit).map { answer in
+            return page.comments.suffix(limit).map { answer in
                 Tracker.Comment(
                     id: answer.id, workItem: workItem, author: answer.author?.user, body: answer.body?.text ?? "",
-                    createdAt: answer.created, updatedAt: answer.updated
+                    mentions: answer.body?.mentions ?? [], createdAt: answer.created, updatedAt: answer.updated
                 )
             }
         }

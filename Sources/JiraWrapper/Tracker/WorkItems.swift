@@ -70,6 +70,11 @@ extension Tracker {
         /// The work items a saved filter finds, in its order.
         func search(filter: Filter.ID, limit: Int) async throws(Error) -> [WorkItem]
 
+        /// The work items with a comment that mentions the person with this account ID, the most recently updated first.
+        /// `Comment.mentions` says which of their comments it is. An ID in another form, such as an email address, throws
+        /// `notFound`.
+        func search(mentioning user: User.ID, limit: Int) async throws(Error) -> [WorkItem]
+
         /// How many work items `query` finds, without reading them.
         func count(matching query: String) async throws(Error) -> Int
 
@@ -112,6 +117,11 @@ extension Tracker.WorkItemsClient {
         try await search(filter: filter, limit: 30)
     }
 
+    /// The first 30 work items with a comment that mentions the person.
+    public func search(mentioning user: Tracker.User.ID) async throws(Tracker.Error) -> [Tracker.WorkItem] {
+        try await search(mentioning: user, limit: 30)
+    }
+
     /// The 30 most recently updated work items assigned to the account and not done.
     public func assignedToMe() async throws(Tracker.Error) -> [Tracker.WorkItem] {
         try await assignedToMe(limit: 30)
@@ -120,5 +130,12 @@ extension Tracker.WorkItemsClient {
     /// No description, no assignee, no labels and no parent.
     public func create(in project: String, type: String, summary: String) async throws(Tracker.Error) -> Tracker.WorkItem {
         try await create(in: project, type: type, summary: summary, description: nil, assignee: nil, labels: [], parent: nil)
+    }
+}
+
+// The calls that came after 1.0.0. These defaults keep an app's own client compiling, and say which call it lacks.
+extension Tracker.WorkItemsClient {
+    public func search(mentioning user: Tracker.User.ID, limit: Int) async throws(Tracker.Error) -> [Tracker.WorkItem] {
+        throw .notSupported("search(mentioning:limit:)")
     }
 }

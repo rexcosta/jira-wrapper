@@ -163,7 +163,11 @@ private struct FakeFilters: Tracker.FiltersClient {
         )
         #expect(filter.query == nil && filter.isFavourite == nil)
         let comment = Tracker.Comment(id: "20001", workItem: "TEAM-7", author: user, body: "Looks good", createdAt: .now, updatedAt: .now)
-        #expect(comment.workItem == "TEAM-7")
+        #expect(comment.workItem == "TEAM-7" && comment.mentions.isEmpty)
+        let mention = Tracker.Comment(
+            id: "20002", workItem: "TEAM-7", author: nil, body: "@Ben Ortiz", mentions: [user.id], createdAt: .now, updatedAt: .now
+        )
+        #expect(mention.mentions == ["5b10ac8d82e05b22cc7d4ef5"])
         let blocks = Tracker.LinkType(id: "10000", name: "Blocks", outward: "blocks", inward: "is blocked by")
         #expect(Tracker.Link(id: "90002", type: blocks, direction: .inward, other: "TEAM-6").phrase == "is blocked by")
         let attachment = Tracker.Attachment(
@@ -194,6 +198,16 @@ private struct FakeFilters: Tracker.FiltersClient {
     @Test func anAppCanStandInForTheAccount() async throws {
         let account: any Tracker.AccountClient = FakeAccount()
         #expect(try await account.currentLogin() == nil)
+    }
+
+    /// The fakes above don't have the calls that came after 1.0.0. They still compile, and a call says what is missing.
+    @Test func aCallAddedLaterIsNotSupportedByAnAppsFake() async {
+        let workItems: any Tracker.WorkItemsClient = FakeWorkItems(item: item)
+        await #expect(throws: Tracker.Error.notSupported("search(mentioning:limit:)")) {
+            try await workItems.search(mentioning: "5b10ac8d82e05b22cc7d4ef5")
+        }
+        let account: any Tracker.AccountClient = FakeAccount()
+        await #expect(throws: Tracker.Error.notSupported("currentUser()")) { try await account.currentUser() }
     }
 
     /// Each area's short calls, the overloads with defaults, work through an app's fakes.
@@ -230,6 +244,25 @@ private struct FakeFilters: Tracker.FiltersClient {
         )
         let filters: any Tracker.FiltersClient = FakeFilters(filter: filter)
         #expect(try await filters.mine() == [filter])
+    }
+
+    /// The README's example: the calls that find the comments that mention a person fit together.
+    @Test func anAppFindsTheCommentsThatMentionThePerson() async throws {
+        let ann = #"{"accountId":"712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60","displayName":"Ann Lee"}"#
+        let acli = StubACLI()
+        acli.answers = [
+            .output(#"[{"key":"TEAM-1","fields":{"summary":"s","creator":\#(ann)}}]"#), .fixture("search"), .fixture("view-comments"),
+            .output(#"{"key":"TEAM-9","fields":{"comment":{"comments":[],"maxResults":0,"total":0,"startAt":0}}}"#),
+        ]
+        let jira = Jira(cli: acli.cli)
+        let me = try #require(try await jira.account.currentUser())
+        var found: [Tracker.Comment.ID] = []
+        for item in try await jira.workItems.search(mentioning: me.id) {
+            for comment in try await jira.comments.list(on: item.key, limit: 100) where comment.mentions.contains(me.id) {
+                found.append(comment.id)
+            }
+        }
+        #expect(found == ["20002"])
     }
 
     @Test func aMainActorCallerUsesTheFactoryAndTheCLI() async throws {

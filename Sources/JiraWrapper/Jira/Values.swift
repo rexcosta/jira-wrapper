@@ -30,6 +30,13 @@ enum Checked {
         return String(id)
     }
 
+    /// A person's account ID: ASCII letters, digits, ":", "-" and "_", or `notFound`. It goes into a query between double
+    /// quotes, where a double quote or a backslash of its own would change the query.
+    static func account(_ id: String) throws(Tracker.Error) -> String {
+        guard id.wholeMatch(of: /[A-Za-z0-9:_-]+/) != nil else { throw .notFound }
+        return id
+    }
+
     /// Labels: acli splits them at commas and reads double quotes, and Jira refuses spaces.
     static func labels(_ labels: [String]) throws(Tracker.Error) {
         let refused = labels.contains { label in

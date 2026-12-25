@@ -19,15 +19,15 @@ The typed calls have generic names, in the `Tracker` namespace: `Tracker.WorkIte
 
 `Jira()` gives one client per area: `account`, `workItems`, `comments`, `links`, `attachments`, `projects`, `boards` and `filters`.
 
-- **Account:** `isInstalled` looks for `acli` on the disk. `isAuthenticated` and `currentLogin` read `acli jira auth status`, which asks Jira. `currentLogin` is nil when no one is logged in. `logIn(site:)` logs in through the browser, and returns once the person accepts. `logOut` logs out the login in use, and does nothing when no one is logged in. It doesn't need an answer from Jira. `switchTo` makes another of `acli`'s logins the one in use. `acli` uses one login for the whole Mac, so a switch here switches the terminal's `acli` too.
-- **Work items:** `search(matching:)` takes a JQL query, and `search(filter:)` the ID of a saved filter. `assignedToMe` gives the work items assigned to you that aren't done, the most recently updated first. Lists give 30 items by default: pass `limit:` for more, and `Int.max` reads every one. `count(matching:)` counts without reading. `get`, `create`, `update`, `assign` and `transition` work on one work item.
+- **Account:** `isInstalled` looks for `acli` on the disk. `isAuthenticated` and `currentLogin` read `acli jira auth status`, which asks Jira. `currentLogin` is nil when no one is logged in. `currentUser` gives the person, with their name and account ID. `acli` has no command for that, so it comes from a work item they created, or are assigned to. It is nil when there is none. `logIn(site:)` logs in through the browser, and returns once the person accepts. `logOut` logs out the login in use, and does nothing when no one is logged in. It doesn't need an answer from Jira. `switchTo` makes another of `acli`'s logins the one in use. `acli` uses one login for the whole Mac, so a switch here switches the terminal's `acli` too.
+- **Work items:** `search(matching:)` takes a JQL query, and `search(filter:)` the ID of a saved filter. `search(mentioning:)` takes a person's account ID, and gives the work items with a comment that mentions them. `assignedToMe` gives the work items assigned to you that aren't done, the most recently updated first. Lists give 30 items by default: pass `limit:` for more, and `Int.max` reads every one. `count(matching:)` counts without reading. `get`, `create`, `update`, `assign` and `transition` work on one work item.
 - **Details:** `acli`'s search can't read a work item's parent and dates, so `details` is nil in lists. `get`, `create` and `update` always fill it.
 - **Descriptions** are plain text, both ways. Paragraphs, line breaks, lists, mentions and links are kept as text. Other formatting is dropped when the package reads a description. Writing a description replaces the old one with plain text: an app that reads a description, edits it and writes it back loses its pictures, tables and formatting.
 - **Changes:** `update` changes only what you pass. An empty description clears it, and `labels` replace every label. `transition` takes the name of a status, as the workflow names it. A label can't be empty or have a space, a comma or a double quote: such a label is refused before anything runs.
 - **Keys:** a `Tracker.WorkItemKey` can be a literal, `"TEAM-123"`. A literal in another form stops the app. For text that people type, use `Tracker.WorkItemKey(text)`, which gives nil for text in another form. Keys ignore letter case, as on Jira.
-- **IDs:** an ID that Jira gave, such as a comment's or a filter's, is digits, and a board's or a sprint's is 1 or more. An ID in another form, such as "1,2", throws `.notFound` before anything runs, because `acli` would act on two items.
+- **IDs:** an ID that Jira gave, such as a comment's or a filter's, is digits, and a board's or a sprint's is 1 or more. A person's account ID is letters, digits, ":", "-" and "_". An ID in another form throws `.notFound` before anything runs: `acli` would act on two items for "1,2", and a search for an email address would find no mentions.
 - **Searches:** Jira refuses a query without any restriction, such as `order by created` alone.
-- **Comments:** `list(on:)` gives every comment on a work item, oldest first, and `limit:` cuts the list. When Jira gives only part of a busy work item's comments, fewer than the limit asks for, `list` throws instead of returning a short list. `add`, `update` and `delete` change them. A body is plain text, as a description is: `update` replaces the old body and its formatting. Who may see a comment is left to `jira.cli`.
+- **Comments:** `list(on:)` gives every comment on a work item, oldest first, and `limit:` keeps the newest. Jira sends at most the newest 100. When a work item has more, `list(on:)` throws instead of returning a short list, and `limit: 100` gives the ones that Jira sent. A comment's `mentions` are the account IDs of the people it mentions. `add`, `update` and `delete` change them. A body is plain text, as a description is: `update` replaces the old body and its formatting. Who may see a comment is left to `jira.cli`.
 - **Links:** `list(on:)` gives a work item's links, each seen from that work item: its `direction`, the work item at the other end, and a `phrase` such as "blocks" or "is blocked by". `create(from:to:type:)` takes the name of a link type, read from `from`: with "Blocks", `from` blocks `to`. `types()` gives those names; `acli` gives nothing else about them.
 - **Attachments:** `list(on:)` gives a work item's files, and `delete` deletes one. A file's `url` opens on the site, with the person's login in the browser: `acli` can't upload or download files, and the package never has the token to do it.
 - **Projects:** `list` gives the projects the account can see, 30 by default. `recent` gives up to 20, the most recently viewed first. `get` reads one, and `workItemTypes(in:)` gives the types that `create` takes there.
@@ -106,6 +106,21 @@ do {
 }
 ```
 
+To find the comments that mention you, search for the work items, then look in their comments. Each work item takes one more `acli` command.
+
+```swift
+if let me = try await jira.account.currentUser() {
+    for item in try await jira.workItems.search(mentioning: me.id) {
+        // Jira sends at most the newest 100 comments of a work item.
+        for comment in try await jira.comments.list(on: item.key, limit: 100) where comment.mentions.contains(me.id) {
+            print("\(item.key) \(comment.author?.name ?? "Someone"): \(comment.body)")
+        }
+    }
+}
+```
+
+For someone else, use their account ID, such as `item.assignee?.id`.
+
 For anything the typed calls don't cover, use the generic layer, `jira.cli`:
 
 ```swift
@@ -170,5 +185,6 @@ JIRA_WRAPPER_LIVE_PROJECT=SCRATCH swift test --filter LiveTests
 - `JIRA_WRAPPER_LIVE_STATUS` names a status that a new work item can move to. It is "In Progress" by default.
 - `JIRA_WRAPPER_LIVE_SLOW=1` also runs a test that adds 101 comments to one work item. It takes a few minutes.
 - `JIRA_WRAPPER_LIVE_ATTACHMENTS` names a work item that has a file. The tests read its attachments and change nothing: `acli` can't upload a file to make one.
+- One test adds a comment that mentions the person who is logged in. It mentions no one else, so no one else is notified.
 - The tests delete their work items at the end, also when a test fails, and only in the scratch project. A work item they couldn't delete, or may have left behind, is named in the test's failure: delete it by hand. After a run that was stopped, look for work items whose summary starts with "jira-wrapper live test".
 - They also read the site's projects and link types, the project's boards and sprints, and the account's filters, and they run a filter search. To check that a change to something missing fails, they try a few changes on an ID that no site has, and print what `acli` said. They change nothing else.

@@ -67,6 +67,24 @@ import Testing
         #expect(acli.calls.isEmpty)
     }
 
+    /// The search is for the account ID as text: Jira doesn't support `currentUser()` there, which finds one person only.
+    @Test func aSearchForAPersonAsksForCommentsThatMentionThem() async throws {
+        let acli = StubACLI()
+        acli.answers = [.fixture("search")]
+        let ann = "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60"
+        #expect(try await acli.jira.workItems.search(mentioning: ann) == [.team7InList, .team9])
+        let query = #"comment ~ "712020:4a3e6f1c-8d2b-4c5e-9f7a-1b2c3d4e5f60" ORDER BY updated DESC"#
+        #expect(acli.commands == [.jira("workitem", "search", "--jql", query, "--fields", list, "--limit", "30", "--json")])
+    }
+
+    /// An empty list would say that no one mentions the person.
+    @Test(arguments: ["", "ann@example.com"])
+    func aPersonWithoutAnAccountIDRunsNothing(person: String) async {
+        let acli = StubACLI()
+        await #expect(throws: Tracker.Error.notFound) { try await acli.jira.workItems.search(mentioning: person) }
+        #expect(acli.calls.isEmpty)
+    }
+
     @Test func aSearchReadsEveryPage() async throws {
         let acli = StubACLI()
         let first = oneItem()
